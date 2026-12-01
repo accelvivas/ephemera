@@ -20,7 +20,7 @@ function createEmptyDraft(): TicketDraft {
     caption: '',
     backNote: '',
     locationName: '',
-    momentAt: '',
+    momentAt: new Date().toISOString(),
   };
 }
 
