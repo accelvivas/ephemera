@@ -1,25 +1,106 @@
-import { Platform } from 'react-native';
+import type { TextStyle } from 'react-native';
 
 export const colors = {
-  canvas: '#0D0D0F',
-  ink: '#F4EFE7',
-  paper: '#D8CBB8',
-  muted: '#8B8781',
-  subtle: '#5F5C58',
-  rule: '#2A292B',
-  accent: '#C94932',
+  appBackground: '#0D0D0F',
+  secondaryBackground: '#171719',
+  elevatedBackground: '#202023',
+  textPrimary: '#F4F1EB',
+  textSecondary: '#A6A39E',
+  textDisabled: '#68666A',
+  border: '#313134',
+  accent: '#D76A52',
+  accentPressed: '#BE5843',
+  error: '#E27B6A',
+  success: '#79A585',
+  ticketPaper: '#EFE7D7',
+  ticketInk: '#282522',
+  ticketMuted: '#777067',
 } as const;
 
 export const fontFamilies = {
-  sans: Platform.select({ ios: 'System', android: 'sans-serif', default: 'sans-serif' }),
-  serif: Platform.select({ ios: 'Georgia', android: 'serif', default: 'serif' }),
-  mono: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+  display: 'InstrumentSerif_400Regular',
+  displayItalic: 'InstrumentSerif_400Regular_Italic',
+  sans: 'Inter_400Regular',
+  sansMedium: 'Inter_500Medium',
+  sansSemibold: 'Inter_600SemiBold',
+  mono: 'IBMPlexMono_400Regular',
+  monoMedium: 'IBMPlexMono_500Medium',
+  monoSemibold: 'IBMPlexMono_600SemiBold',
 } as const;
 
+export const typography = {
+  brand: {
+    fontFamily: fontFamilies.display,
+    fontSize: 52,
+    lineHeight: 56,
+    letterSpacing: -1.5,
+  },
+  display: {
+    fontFamily: fontFamilies.display,
+    fontSize: 38,
+    lineHeight: 44,
+    letterSpacing: -0.6,
+  },
+  pageHeading: {
+    fontFamily: fontFamilies.display,
+    fontSize: 30,
+    lineHeight: 36,
+    letterSpacing: -0.3,
+  },
+  sectionHeading: {
+    fontFamily: fontFamilies.sansSemibold,
+    fontSize: 17,
+    lineHeight: 23,
+  },
+  body: {
+    fontFamily: fontFamilies.sans,
+    fontSize: 15,
+    lineHeight: 22,
+  },
+  support: {
+    fontFamily: fontFamilies.sans,
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  fieldLabel: {
+    fontFamily: fontFamilies.sansMedium,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  button: {
+    fontFamily: fontFamilies.sansSemibold,
+    fontSize: 14,
+    lineHeight: 20,
+    letterSpacing: 0.2,
+  },
+  metadata: {
+    fontFamily: fontFamilies.monoMedium,
+    fontSize: 10,
+    lineHeight: 14,
+    letterSpacing: 1.2,
+  },
+} satisfies Record<string, TextStyle>;
+
 export const spacing = {
-  small: 12,
-  medium: 20,
-  gutter: 24,
-  page: 24,
-  heroOffset: 48,
+  xxs: 4,
+  xs: 8,
+  sm: 12,
+  md: 16,
+  lg: 20,
+  xl: 24,
+  xxl: 32,
+  xxxl: 40,
+} as const;
+
+export const layout = {
+  screenPadding: spacing.xl,
+  compactScreenPadding: spacing.lg,
+  touchTarget: 48,
+  contentMaxWidth: 640,
+} as const;
+
+export const radii = {
+  small: 4,
+  medium: 8,
+  pill: 999,
 } as const;

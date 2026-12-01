@@ -1,12 +1,15 @@
 # Ephemera architecture
 
-## Phase 01 baseline
+## Phase 02 baseline
 
 - Expo SDK 58 with Continuous Native Generation; native folders stay generated and uncommitted.
 - Expo Router owns navigation. Route files live only in `src/app`.
 - Strict TypeScript and the `@/` alias cover application code under `src`.
-- A single token module establishes the dark editorial palette and spacing without introducing a UI framework.
+- A single token module establishes semantic color, typography, spacing, radius, and layout values without introducing a UI framework.
 - Safe-area handling is provided at the root and used by every screen that reaches device edges.
+- Runtime-loaded, locally packaged Google Font files provide Instrument Serif, Inter, and IBM Plex Mono consistently in Expo Go while the splash screen prevents a typography flash.
+- Focused UI primitives cover screen layout, headers, buttons, filters, fields, empty states, and guarded unavailable states.
+- The root Stack owns Archive, Customizer, seal, detail, and edit navigation. Native Back pops the Stack; direct-entry fallbacks navigate safely to Archive.
 
 ## Planned boundaries
 

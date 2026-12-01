@@ -1,90 +1,169 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
-import { colors, fontFamilies, spacing } from '@/theme/tokens';
+import { AppScreen } from '@/components/ui/app-screen';
+import { AppText } from '@/components/ui/app-text';
+import { EmptyState } from '@/components/ui/empty-state';
+import { FilterChip } from '@/components/ui/filter-chip';
+import { useTicketCount } from '@/database/hooks';
+import { colors, spacing } from '@/theme/tokens';
 
-export default function HomeScreen() {
+const filters = ['All', 'Classic', 'Receipt'] as const;
+type ArchiveFilter = (typeof filters)[number];
+
+function EmptyArchiveTicket() {
   return (
-    <SafeAreaView style={styles.screen} edges={['top', 'right', 'bottom', 'left']}>
-      <View style={styles.header}>
-        <View style={styles.accentRule} />
-        <Text style={styles.eyebrow}>PRIVATE MEMORY ARCHIVE</Text>
-      </View>
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.artworkFrame}>
+      <View style={styles.ticket}>
+        <View style={[styles.notch, styles.notchLeft]} />
+        <View style={[styles.notch, styles.notchRight]} />
 
-      <View style={styles.hero}>
-        <Text accessibilityRole="header" style={styles.wordmark}>
+        <View style={styles.ticketHeader}>
+          <AppText color={colors.ticketMuted} variant="metadata">
+            ARCHIVE ENTRY
+          </AppText>
+          <AppText color={colors.ticketMuted} variant="metadata">
+            № 000
+          </AppText>
+        </View>
+
+        <View style={styles.perforation} />
+
+        <View style={styles.ticketBody}>
+          <AppText color={colors.ticketInk} style={styles.ticketTitle} variant="pageHeading">
+            Your first{`\n`}memory waits.
+          </AppText>
+          <AppText color={colors.ticketMuted} style={styles.ticketMark} variant="metadata">
+            EPHEMERA / PRIVATE ISSUE
+          </AppText>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+export default function ArchiveScreen() {
+  const router = useRouter();
+  const [selectedFilter, setSelectedFilter] = useState<ArchiveFilter>('All');
+  const { count: ticketCount, error: countError } = useTicketCount();
+  const countLabel = countError
+    ? countError
+    : ticketCount === 1
+      ? '1 moment kept'
+      : `${ticketCount} moments kept`;
+
+  return (
+    <AppScreen contentContainerStyle={styles.screenContent} scrollable>
+      <View style={styles.archiveHeader}>
+        <AppText color={colors.accent} variant="metadata">
+          YOUR PRIVATE COLLECTION
+        </AppText>
+        <AppText accessibilityRole="header" style={styles.brand} variant="brand">
           Ephemera
-        </Text>
-        <Text style={styles.tagline}>Photographs, kept with weight.</Text>
+        </AppText>
+        <AppText color={countError ? colors.error : colors.textSecondary} variant="support">
+          {countLabel}
+        </AppText>
       </View>
 
-      <View style={styles.footer}>
-        <Text style={styles.foundation}>FOUNDATION / 01</Text>
-        <Text style={styles.offline}>OFFLINE BY DESIGN</Text>
+      <View accessibilityRole="tablist" style={styles.filters}>
+        {filters.map((filter) => (
+          <FilterChip
+            key={filter}
+            label={filter}
+            onPress={() => setSelectedFilter(filter)}
+            selected={selectedFilter === filter}
+          />
+        ))}
       </View>
-    </SafeAreaView>
+
+      <View style={styles.emptyArea}>
+        <EmptyState
+          actionLabel="Create Your First Ticket"
+          artwork={<EmptyArchiveTicket />}
+          description="Every memory starts somewhere."
+          onAction={() => router.navigate('/create')}
+          title="Nothing here. Yet."
+        />
+      </View>
+    </AppScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.canvas,
-    paddingHorizontal: spacing.page,
-    paddingVertical: spacing.gutter,
+  screenContent: {
+    paddingTop: spacing.xl,
   },
-  header: {
+  archiveHeader: {
+    paddingTop: spacing.xs,
+  },
+  brand: {
+    marginTop: spacing.xs,
+  },
+  filters: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.small,
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+    marginTop: spacing.xl,
   },
-  accentRule: {
-    width: 24,
-    height: 2,
-    backgroundColor: colors.accent,
-  },
-  eyebrow: {
-    color: colors.muted,
-    fontFamily: fontFamilies.mono,
-    fontSize: 10,
-    letterSpacing: 1.8,
-  },
-  hero: {
+  emptyArea: {
     flex: 1,
     justifyContent: 'center',
-    paddingBottom: spacing.heroOffset,
+    paddingTop: spacing.xxxl,
+    paddingBottom: spacing.lg,
   },
-  wordmark: {
-    color: colors.ink,
-    fontFamily: fontFamilies.serif,
-    fontSize: 58,
-    letterSpacing: -2.2,
-    lineHeight: 64,
+  artworkFrame: {
+    width: '100%',
+    maxWidth: 308,
+    padding: spacing.xs,
+    backgroundColor: colors.secondaryBackground,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
   },
-  tagline: {
-    marginTop: spacing.small,
-    color: colors.paper,
-    fontFamily: fontFamilies.sans,
-    fontSize: 15,
-    letterSpacing: 0.2,
+  ticket: {
+    minHeight: 188,
+    padding: spacing.lg,
+    overflow: 'hidden',
+    backgroundColor: colors.ticketPaper,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.ticketMuted,
   },
-  footer: {
-    paddingTop: spacing.medium,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.rule,
+  notch: {
+    position: 'absolute',
+    top: 61,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: colors.secondaryBackground,
+  },
+  notchLeft: {
+    left: -10,
+  },
+  notchRight: {
+    right: -10,
+  },
+  ticketHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
-  foundation: {
-    color: colors.accent,
-    fontFamily: fontFamilies.mono,
-    fontSize: 10,
-    letterSpacing: 1.2,
+  perforation: {
+    marginTop: spacing.md,
+    borderTopWidth: 1,
+    borderStyle: 'dashed',
+    borderTopColor: colors.ticketMuted,
   },
-  offline: {
-    color: colors.subtle,
-    fontFamily: fontFamilies.mono,
-    fontSize: 10,
-    letterSpacing: 1.2,
+  ticketBody: {
+    flex: 1,
+    justifyContent: 'space-between',
+    paddingTop: spacing.md,
+  },
+  ticketTitle: {
+    fontSize: 27,
+    lineHeight: 29,
+  },
+  ticketMark: {
+    alignSelf: 'flex-end',
   },
 });
