@@ -1,98 +1,90 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+import { colors, fontFamilies, spacing } from '@/theme/tokens';
 
 export default function HomeScreen() {
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+    <SafeAreaView style={styles.screen} edges={['top', 'right', 'bottom', 'left']}>
+      <View style={styles.header}>
+        <View style={styles.accentRule} />
+        <Text style={styles.eyebrow}>PRIVATE MEMORY ARCHIVE</Text>
+      </View>
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
+      <View style={styles.hero}>
+        <Text accessibilityRole="header" style={styles.wordmark}>
+          Ephemera
+        </Text>
+        <Text style={styles.tagline}>Photographs, kept with weight.</Text>
+      </View>
 
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+      <View style={styles.footer}>
+        <Text style={styles.foundation}>FOUNDATION / 01</Text>
+        <Text style={styles.offline}>OFFLINE BY DESIGN</Text>
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
-    justifyContent: 'center',
+    backgroundColor: colors.canvas,
+    paddingHorizontal: spacing.page,
+    paddingVertical: spacing.gutter,
+  },
+  header: {
     flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.small,
   },
-  safeArea: {
+  accentRule: {
+    width: 24,
+    height: 2,
+    backgroundColor: colors.accent,
+  },
+  eyebrow: {
+    color: colors.muted,
+    fontFamily: fontFamilies.mono,
+    fontSize: 10,
+    letterSpacing: 1.8,
+  },
+  hero: {
     flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
     justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+    paddingBottom: spacing.heroOffset,
   },
-  title: {
-    textAlign: 'center',
+  wordmark: {
+    color: colors.ink,
+    fontFamily: fontFamilies.serif,
+    fontSize: 58,
+    letterSpacing: -2.2,
+    lineHeight: 64,
   },
-  code: {
-    textTransform: 'uppercase',
+  tagline: {
+    marginTop: spacing.small,
+    color: colors.paper,
+    fontFamily: fontFamilies.sans,
+    fontSize: 15,
+    letterSpacing: 0.2,
   },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+  footer: {
+    paddingTop: spacing.medium,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.rule,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  foundation: {
+    color: colors.accent,
+    fontFamily: fontFamilies.mono,
+    fontSize: 10,
+    letterSpacing: 1.2,
+  },
+  offline: {
+    color: colors.subtle,
+    fontFamily: fontFamilies.mono,
+    fontSize: 10,
+    letterSpacing: 1.2,
   },
 });
