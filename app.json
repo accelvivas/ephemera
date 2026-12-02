@@ -62,7 +62,6 @@
         "expo-image-picker",
         {
           "photosPermission": "Allow ephemera to access your selected photographs.",
-          "cameraPermission": false,
           "microphonePermission": false
         }
       ],
