@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
-import { colors, fontFamilies, radii, spacing, typography } from '@/theme/tokens';
+import { colors, fontFamilies, spacing, typography } from '@/theme/tokens';
 
 interface TextFieldProps
   extends Omit<TextInputProps, 'editable' | 'onChangeText' | 'style' | 'value'> {
@@ -42,11 +42,15 @@ export function TextField({
   return (
     <View style={[styles.container, containerStyle]}>
       <View style={styles.labelRow}>
-        <AppText color={disabled ? colors.textDisabled : colors.textSecondary} variant="fieldLabel">
-          {label}
+        <AppText
+          color={focused ? colors.accent : disabled ? colors.textDisabled : colors.textSecondary}
+          style={styles.label}
+          variant="fieldLabel"
+        >
+          {label.toUpperCase()}
         </AppText>
         {showCount ? (
-          <AppText color={colors.textDisabled} variant="metadata">
+          <AppText color={colors.textSecondary} variant="metadata">
             {value.length}/{maxLength}
           </AppText>
         ) : null}
@@ -91,41 +95,43 @@ export function TextField({
 
 const styles = StyleSheet.create({
   container: {
-    gap: spacing.xs,
+    gap: spacing.xxs,
   },
   labelRow: {
-    minHeight: 18,
+    minHeight: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.sm,
   },
+  label: {
+    letterSpacing: 1.2,
+  },
   input: {
-    minHeight: 50,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    minHeight: 46,
+    paddingHorizontal: 0,
+    paddingVertical: spacing.xs,
     color: colors.textPrimary,
-    backgroundColor: colors.secondaryBackground,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.small,
+    backgroundColor: 'transparent',
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
     fontFamily: fontFamilies.sans,
     fontSize: typography.body.fontSize,
     lineHeight: typography.body.lineHeight,
   },
   multiline: {
-    minHeight: 112,
+    minHeight: 84,
+    paddingTop: spacing.xs,
     textAlignVertical: 'top',
   },
   focused: {
-    borderColor: colors.accent,
-    backgroundColor: colors.elevatedBackground,
+    borderBottomColor: colors.accent,
   },
   errored: {
-    borderColor: colors.error,
+    borderBottomColor: colors.error,
   },
   disabled: {
     color: colors.textDisabled,
-    opacity: 0.72,
+    opacity: 0.65,
   },
 });

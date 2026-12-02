@@ -13,6 +13,7 @@ export interface TicketRenderModel {
   readonly imageUri: string | null;
   readonly imageWidth?: number;
   readonly imageHeight?: number;
+  readonly imageLoading?: boolean;
   readonly title: string;
   readonly caption: string | null;
   readonly locationName: string | null;
@@ -20,6 +21,7 @@ export interface TicketRenderModel {
   readonly formattedTime: string;
   readonly serialLabel: string;
   readonly isSealed: boolean;
+  readonly validationLabel?: string;
 }
 
 export const UNASSIGNED_SERIAL_LABEL = 'NO. ———';
@@ -45,18 +47,20 @@ export function createTicketRenderModelFromDraft(draft: TicketDraft): TicketRend
 }
 
 export function createTicketRenderModelFromRecord(
-  record: TicketRecord,
-  resolvedImageUri: string
+  record: Pick<TicketRecord, 'templateType' | 'title' | 'momentAt' | 'serialNumber' | 'validatedAt'>
+    & Partial<Pick<TicketRecord, 'caption' | 'locationName'>>,
+  resolvedImageUri: string | null
 ): TicketRenderModel {
   return {
     templateType: record.templateType,
     imageUri: resolvedImageUri,
     title: record.title,
-    caption: record.caption,
-    locationName: record.locationName,
+    caption: record.caption ?? null,
+    locationName: record.locationName ?? null,
     formattedDate: formatMomentDate(record.momentAt),
     formattedTime: formatMomentTime(record.momentAt),
     serialLabel: `NO. ${formatSerialNumber(record.serialNumber)}`,
     isSealed: true,
+    validationLabel: `${formatMomentDate(record.validatedAt)} · ${formatMomentTime(record.validatedAt)}`,
   };
 }

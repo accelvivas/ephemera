@@ -1,7 +1,7 @@
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
-import { colors, layout, radii, spacing } from '@/theme/tokens';
+import { colors, layout, spacing } from '@/theme/tokens';
 
 interface FilterChipProps {
   label: string;
@@ -16,37 +16,39 @@ export function FilterChip({ label, onPress, selected }: FilterChipProps) {
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.chip,
-        selected ? styles.selected : styles.unselected,
-        pressed ? styles.pressed : undefined,
-      ]}
+      style={({ pressed }) => [styles.touch, pressed ? styles.pressed : undefined]}
     >
-      <AppText color={selected ? colors.ticketPaper : colors.textSecondary} variant="support">
-        {label}
-      </AppText>
+      <View style={[styles.tab, selected ? styles.selected : undefined]}>
+        <AppText
+          color={selected ? colors.textPrimary : colors.textSecondary}
+          style={selected ? styles.selectedText : undefined}
+          variant="support"
+        >
+          {label}
+        </AppText>
+      </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  chip: {
+  touch: {
     minHeight: layout.touchTarget,
-    paddingHorizontal: spacing.md,
-    alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radii.pill,
-    borderWidth: 1,
+    paddingRight: spacing.md,
+  },
+  tab: {
+    paddingVertical: spacing.xs,
+    borderBottomWidth: 1.5,
+    borderBottomColor: 'transparent',
   },
   selected: {
-    backgroundColor: colors.elevatedBackground,
-    borderColor: colors.accent,
+    borderBottomColor: colors.accent,
   },
-  unselected: {
-    backgroundColor: colors.secondaryBackground,
-    borderColor: colors.border,
+  selectedText: {
+    letterSpacing: 0.1,
   },
   pressed: {
-    opacity: 0.78,
+    opacity: 0.72,
   },
 });

@@ -16,9 +16,72 @@ const MIME_TO_EXTENSION: Record<string, SupportedImageExtension> = {
 };
 
 const MIN_DISK_SPACE_RESERVE_BYTES = 1024 * 1024; // 1 MiB safety buffer
+const DEFAULT_STALE_DRAFT_MAX_AGE_MS = 24 * 60 * 60 * 1000; // 24 hours
 const SAFE_IMAGE_REF_PATTERN = /^images\/[A-Za-z0-9][A-Za-z0-9_-]{0,127}\.(jpg|jpeg|png|webp|heic|heif)$/i;
 const SAFE_TICKET_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
+const DRAFT_FILENAME_PATTERN = /^draft-(\d+)-[a-z0-9]+\.(jpg|jpeg|png|webp|heic|heif)$/i;
 const DRAFTS_DIRECTORY_NAME = 'ephemera-drafts';
+
+function getSealIntentDirectory(): Directory {
+  return new Directory(Paths.document, 'seal-intents');
+}
+
+function getSealIntentFile(imageRef: string): File {
+  return new File(getSealIntentDirectory(), imageRef.slice('images/'.length) + '.pending');
+}
+
+export function listSealImageIntents(): string[] {
+  const directory = getSealIntentDirectory();
+  if (!directory.exists) return [];
+  return directory.list()
+    .filter((entry): entry is File => entry instanceof File && entry.name.endsWith('.pending'))
+    .map((entry) => 'images/' + entry.name.slice(0, -'.pending'.length))
+    .filter(isAppOwnedImageRef);
+}
+
+export function clearSealImageIntent(imageRef: string): void {
+  resolveImageFile(imageRef);
+  const intent = getSealIntentFile(imageRef);
+  if (intent.exists) intent.delete();
+}
+
+function getDeleteIntentDirectory(): Directory {
+  return new Directory(Paths.document, 'delete-intents');
+}
+
+function getDeleteIntentFile(imageRef: string): File {
+  return new File(getDeleteIntentDirectory(), imageRef.slice('images/'.length) + '.pending');
+}
+
+export function recordDeleteImageIntent(imageRef: string): void {
+  resolveImageFile(imageRef);
+  getDeleteIntentDirectory().create({ intermediates: true, idempotent: true });
+  const intent = getDeleteIntentFile(imageRef);
+  if (!intent.exists) intent.create();
+}
+
+export function listDeleteImageIntents(): string[] {
+  const directory = getDeleteIntentDirectory();
+  if (!directory.exists) return [];
+  return directory.list()
+    .filter((entry): entry is File => entry instanceof File && entry.name.endsWith('.pending'))
+    .map((entry) => 'images/' + entry.name.slice(0, -'.pending'.length))
+    .filter(isAppOwnedImageRef);
+}
+
+export function clearDeleteImageIntent(imageRef: string): void {
+  resolveImageFile(imageRef);
+  const intent = getDeleteIntentFile(imageRef);
+  if (intent.exists) intent.delete();
+}
+
+export function isPreparedDraftImage(uri: string): boolean {
+  if (!isAppOwnedDraftUri(uri)) return false;
+  const filename = uri.slice(uri.lastIndexOf('/') + 1);
+  if (!/^draft-\d+-[a-z0-9]+\.(jpg|jpeg|png|webp|heic|heif)$/.test(filename)) return false;
+  const file = new File(getDraftsDirectory(), filename);
+  return file.uri === uri && file.exists && file.size > 0;
+}
 
 export interface StoredImageResult {
   readonly imageRef: string;
@@ -182,7 +245,8 @@ export function imageExists(imageRef: string): boolean {
  */
 export async function saveTicketImage(
   sourceUri: string,
-  ticketId: string
+  ticketId: string,
+  trackSealIntent = false
 ): Promise<StoredImageResult> {
   const trimmedSourceUri = typeof sourceUri === 'string' ? sourceUri.trim() : '';
   const trimmedTicketId = typeof ticketId === 'string' ? ticketId.trim() : '';
@@ -227,9 +291,14 @@ export async function saveTicketImage(
       );
     }
 
+    if (trackSealIntent) {
+      getSealIntentDirectory().create({ intermediates: true, idempotent: true });
+      getSealIntentFile(imageRef).create();
+    }
+
     await sourceFile.copy(destinationFile);
 
-    if (!destinationFile.exists || (sourceSize > 0 && destinationFile.size <= 0)) {
+    if (!destinationFile.exists || destinationFile.size !== sourceSize || sourceSize <= 0) {
       try {
         if (destinationFile.exists) {
           destinationFile.delete();
@@ -378,4 +447,42 @@ export async function deleteDraftImage(draftUri: string): Promise<boolean> {
     logStorageError('deleteDraftImage', error);
     return false;
   }
+}
+
+/**
+ * Conservatively removes abandoned temporary draft images in `Paths.cache/ephemera-drafts/`
+ * that are older than `maxAgeMs` (default 24 hours). Never touches active recent drafts
+ * or permanent photographs stored in `Paths.document/images/`.
+ */
+export function pruneStaleDraftImages(maxAgeMs = DEFAULT_STALE_DRAFT_MAX_AGE_MS): number {
+  let removed = 0;
+  try {
+    const draftsDirectory = getDraftsDirectory();
+    if (!draftsDirectory.exists) {
+      return 0;
+    }
+
+    const now = Date.now();
+    for (const entry of draftsDirectory.list()) {
+      if (!(entry instanceof File) || !entry.exists) continue;
+      const match = DRAFT_FILENAME_PATTERN.exec(entry.name);
+      if (!match) continue;
+
+      const parsedCreatedAt = Number(match[1]);
+      const mtime = typeof entry.modificationTime === 'number' && entry.modificationTime > 0
+        ? entry.modificationTime
+        : Number.isFinite(parsedCreatedAt)
+          ? parsedCreatedAt
+          : 0;
+
+      if (mtime > 0 && now - mtime > maxAgeMs) {
+        entry.delete();
+        removed += 1;
+      }
+    }
+  } catch {
+    // Cache pruning is best-effort and must never interfere with app startup.
+  }
+
+  return removed;
 }

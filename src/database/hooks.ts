@@ -9,12 +9,12 @@ import {
   getAllTickets,
   getTicketById,
   searchTickets,
-  updateTicket,
 } from '@/database/ticketRepository';
 import {
   deleteSavedTicket,
   getTicketImageUri,
   saveValidatedTicket,
+  updateSavedTicketMetadata,
 } from '@/services/ticketPersistence';
 import type { SaveValidatedTicketInput, TicketFilter, UpdateTicketInput } from '@/types/ticket';
 
@@ -81,7 +81,8 @@ export function useTicketPersistence() {
       deleteTicket: (id: string) => deleteSavedTicket(db, id),
       getTicketById: (id: string) => getTicketById(db, id),
       getAllTickets: () => getAllTickets(db),
-      updateTicket: (id: string, updates: UpdateTicketInput) => updateTicket(db, id, updates),
+      updateTicket: (id: string, updates: UpdateTicketInput) =>
+        updateSavedTicketMetadata(db, id, updates),
       filterTickets: (filter: TicketFilter) => filterTickets(db, filter),
       searchTickets: (query: string, filter: TicketFilter = 'all') =>
         searchTickets(db, query, filter),

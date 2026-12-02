@@ -10,11 +10,13 @@ import {
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
-import { colors, layout, spacing } from '@/theme/tokens';
+import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
+import { colors, spacing } from '@/theme/tokens';
 
 type AppScreenProps = PropsWithChildren<{
   contentContainerStyle?: StyleProp<ViewStyle>;
   fixedAction?: ReactNode;
+  fixedHeader?: ReactNode;
   keyboardAware?: boolean;
   padded?: boolean;
   safeAreaEdges?: Edge[];
@@ -25,14 +27,22 @@ export function AppScreen({
   children,
   contentContainerStyle,
   fixedAction,
+  fixedHeader,
   keyboardAware = false,
   padded = true,
   safeAreaEdges = ['top', 'right', 'bottom', 'left'],
   scrollable = false,
 }: AppScreenProps) {
+  const { isShortHeight, maxContentWidth, screenPadding } = useResponsiveLayout();
+
+  // On short usable viewports (e.g. split-screen, landscape, or compact short screens),
+  // place actions inside the scroll flow so forms and previews stay fully reachable.
+  const inlineFooterInScroll = Boolean(fixedAction && scrollable && isShortHeight);
+
   const contentStyles = [
     styles.content,
-    padded ? styles.padded : undefined,
+    { maxWidth: maxContentWidth },
+    padded ? { paddingHorizontal: screenPadding } : undefined,
     scrollable ? styles.scrollContent : undefined,
     !scrollable ? styles.staticContent : undefined,
     contentContainerStyle,
@@ -41,10 +51,23 @@ export function AppScreen({
   return (
     <SafeAreaView edges={safeAreaEdges} style={styles.safeArea}>
       <KeyboardAvoidingView
-        behavior={keyboardAware && Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={keyboardAware ? (Platform.OS === 'ios' ? 'padding' : 'height') : undefined}
         enabled={keyboardAware}
         style={styles.keyboardArea}
       >
+        {fixedHeader ? (
+          <View
+            style={[
+              styles.headerArea,
+              padded ? { paddingHorizontal: screenPadding } : undefined,
+            ]}
+          >
+            <View style={[styles.headerInner, { maxWidth: maxContentWidth }]}>
+              {fixedHeader}
+            </View>
+          </View>
+        ) : null}
+
         {scrollable ? (
           <ScrollView
             contentContainerStyle={contentStyles}
@@ -54,14 +77,19 @@ export function AppScreen({
             style={styles.scroller}
           >
             {children}
+            {inlineFooterInScroll ? (
+              <View style={styles.inlineActionArea}>{fixedAction}</View>
+            ) : null}
           </ScrollView>
         ) : (
           <View style={contentStyles}>{children}</View>
         )}
 
-        {fixedAction ? (
-          <View style={styles.actionArea}>
-            <View style={styles.actionInner}>{fixedAction}</View>
+        {fixedAction && !inlineFooterInScroll ? (
+          <View style={[styles.actionArea, { paddingHorizontal: screenPadding }]}>
+            <View style={[styles.actionInner, { maxWidth: maxContentWidth }]}>
+              {fixedAction}
+            </View>
           </View>
         ) : null}
       </KeyboardAvoidingView>
@@ -77,17 +105,21 @@ const styles = StyleSheet.create({
   keyboardArea: {
     flex: 1,
   },
+  headerArea: {
+    backgroundColor: colors.appBackground,
+    zIndex: 10,
+  },
+  headerInner: {
+    width: '100%',
+    alignSelf: 'center',
+  },
   scroller: {
     flex: 1,
   },
   content: {
     width: '100%',
-    maxWidth: layout.contentMaxWidth,
     alignSelf: 'center',
     boxSizing: 'border-box',
-  },
-  padded: {
-    paddingHorizontal: layout.screenPadding,
   },
   scrollContent: {
     flexGrow: 1,
@@ -96,17 +128,21 @@ const styles = StyleSheet.create({
   staticContent: {
     flex: 1,
   },
+  inlineActionArea: {
+    marginTop: spacing.xl,
+    paddingTop: spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
   actionArea: {
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
     backgroundColor: colors.appBackground,
-    paddingHorizontal: layout.screenPadding,
     paddingTop: spacing.sm,
     paddingBottom: spacing.sm,
   },
   actionInner: {
     width: '100%',
-    maxWidth: layout.contentMaxWidth,
     alignSelf: 'center',
   },
 });

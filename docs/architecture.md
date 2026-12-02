@@ -1,6 +1,6 @@
 # Ephemera architecture
 
-## Phase 02 baseline
+## Phase 08 baseline
 
 - Expo SDK 58 with Continuous Native Generation; native folders stay generated and uncommitted.
 - Expo Router owns navigation. Route files live only in `src/app`.
@@ -10,10 +10,15 @@
 - Runtime-loaded, locally packaged Google Font files provide Instrument Serif, Inter, and IBM Plex Mono consistently in Expo Go while the splash screen prevents a typography flash.
 - Focused UI primitives cover screen layout, headers, buttons, filters, fields, empty states, and guarded unavailable states.
 - The root Stack owns Archive, Customizer, seal, detail, and edit navigation. Native Back pops the Stack; direct-entry fallbacks navigate safely to Archive.
+- A feature-scoped `TicketDraftProvider` owns one unsaved draft across camera, gallery, and Customizer routes. Template switching changes only `templateType`; photo and entered metadata remain shared.
+- Captured and selected photos are validated and copied into app-owned temporary draft storage. Renderers receive resolved local URIs and never query storage or request permissions.
+- `TicketRenderModel` normalizes draft and saved-record data for presentation. `TicketRenderer` selects either `ClassicTicket` or `ThermalReceipt` without duplicating form state.
+- Classic Stub retains its cream cardstock, color photograph, serrated edges, perforation, and separate counterfoil.
+- Thermal Receipt uses a narrow warm-paper silhouette, receipt typography, native SVG grayscale/contrast filtering, deterministic print lines and grain, and a separate lower strip. The filter is render-time only, so the source photograph is never replaced and no derived image lifecycle is required.
 
-## Planned boundaries
+## Application boundaries
 
-The following structure is the architecture target for later phases. These modules are not implemented in Phase 01.
+The following structure remains the architectural direction. Some later-phase feature folders are intentionally absent until their phase begins.
 
 ```text
 src/
@@ -39,7 +44,7 @@ src/
 
 ### Ticket rendering
 
-Ticket templates will be pure React Native presentation components fed by a normalized `TicketRenderModel`. A shared render surface will be used by live preview, archive thumbnails, detail views, and off-screen PNG capture. Screen-specific controls and persistence will stay outside the renderer so exports cannot drift visually from the in-app ticket.
+Ticket templates are pure React Native presentation components fed by a normalized `TicketRenderModel`. The shared `TicketRenderer` is used by the inline and modal live previews and is ready for future archive thumbnails, detail views, and off-screen PNG capture. Screen-specific controls and persistence stay outside the renderers so exports cannot drift visually from the in-app ticket.
 
 ### Persistence and media
 
@@ -47,7 +52,19 @@ SQLite will be the source of truth for ticket metadata, template configuration, 
 
 ### Draft and sealing
 
-A feature-scoped draft store will own unsaved customization state. Tear-to-Seal will validate the complete draft, persist the owned image and ticket record as one application operation, and only then clear the draft. Gesture progress remains transient UI state and will never be persisted as ticket data.
+A feature-scoped draft store gives each draft a UUID. The Seal route validates it, then snapshots its data when a swipe, hold or explicit confirmation completes. Gesture Handler and Reanimated track an 88% left-to-right swipe within a 52-point touch target centered on the measured seam. Progress stays transient. Both templates reuse their existing body and counterfoil and render the saved serial and validation time on the retained paper.
+
+The save service coalesces requests for the same UUID. It records a private image intent keyed by the UUID and destination filename, then copies and verifies the photo before opening a SQLite transaction. The transaction checks the UUID, advances the serial sequence and inserts the ticket with its device-clock validation time. The screen clears the draft after the confirmed record is available.
+
+SQLite and the filesystem have separate commit boundaries. On an ambiguous save, retries first look up the UUID. Startup reconciliation only inspects journaled destinations and removes a file after SQLite confirms no ticket references it. Committed files survive failed marker cleanup. An interrupted process can lose its in-memory draft fields, and startup recovery does not resume uncommitted saves automatically.
+
+### Archive
+
+The Archive reads a narrow metadata projection from the existing `stubs` table. Grid and Stack use the same virtualized collection and refresh on navigation focus or pull-to-refresh. Results sort by validation time and serial. Search trims input, debounces for 180 ms, and combines literal SQLite substring matching across title and location with the selected template. SQLite's default case handling is primarily ASCII.
+
+Each mounted ticket resolves its photo through the existing permanent-image service. Classic thumbnails use native resize and decode error handling. Thermal thumbnails queue one bounded decode at a time and cache up to 800-pixel copies in the OS-managed cache, keyed by source filename, modification time, and size. The existing SVG grayscale and contrast filter runs on the cached copy. Saved-photo references remain unchanged. A missing image keeps its ticket visible.
+
+The Archive routes by UUID to a read-only preview. Android OS backup behavior remains governed by the platform and app build configuration. The app's private documents storage has no explicit Android backup exclusion in `app.json`.
 
 ### Detail, editing, and export
 

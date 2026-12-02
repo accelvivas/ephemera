@@ -40,7 +40,7 @@ function StepperControl({ label, value, onDecrement, onIncrement }: StepperContr
             −
           </AppText>
         </Pressable>
-        <AppText style={styles.stepperValue} variant="body">
+        <AppText style={styles.stepperValue} variant="support">
           {value}
         </AppText>
         <Pressable
@@ -78,7 +78,7 @@ export function MomentDateTimeField({ momentAt, onChangeMomentAt }: MomentDateTi
     <View style={styles.container}>
       <View style={styles.headerRow}>
         <AppText color={colors.textSecondary} variant="fieldLabel">
-          Date and Time
+          DATE & TIME
         </AppText>
         <View style={styles.headerActions}>
           <Pressable
@@ -115,16 +115,12 @@ export function MomentDateTimeField({ momentAt, onChangeMomentAt }: MomentDateTi
         ]}
       >
         <View style={styles.summaryCell}>
-          <AppText color={colors.textDisabled} variant="metadata">
-            DATE
-          </AppText>
           <AppText variant="body">{formatMomentDate(momentAt)}</AppText>
         </View>
-        <View style={styles.summaryDivider} />
-        <View style={styles.summaryCell}>
-          <AppText color={colors.textDisabled} variant="metadata">
-            TIME
-          </AppText>
+        <AppText color={colors.textDisabled} variant="metadata">
+          ·
+        </AppText>
+        <View style={[styles.summaryCell, styles.summaryCellRight]}>
           <AppText variant="body">{formatMomentTime(momentAt)}</AppText>
         </View>
       </Pressable>
@@ -214,10 +210,10 @@ export function MomentDateTimeField({ momentAt, onChangeMomentAt }: MomentDateTi
 
 const styles = StyleSheet.create({
   container: {
-    gap: spacing.xs,
+    gap: spacing.xxs,
   },
   headerRow: {
-    minHeight: 24,
+    minHeight: 22,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -226,45 +222,37 @@ const styles = StyleSheet.create({
   headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: spacing.md,
   },
   inlineButton: {
-    paddingHorizontal: spacing.xs,
     paddingVertical: spacing.xxs,
   },
   pressed: {
-    opacity: 0.78,
+    opacity: 0.72,
   },
   summaryRow: {
-    minHeight: 54,
+    minHeight: 46,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    backgroundColor: colors.secondaryBackground,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.small,
-    gap: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    gap: spacing.sm,
   },
   summaryRowExpanded: {
-    borderColor: colors.accent,
-    backgroundColor: colors.elevatedBackground,
+    borderBottomColor: colors.accent,
   },
   summaryCell: {
     flex: 1,
-    gap: 2,
   },
-  summaryDivider: {
-    width: StyleSheet.hairlineWidth,
-    alignSelf: 'stretch',
-    backgroundColor: colors.border,
+  summaryCellRight: {
+    alignItems: 'flex-end',
   },
   adjusterPanel: {
+    marginTop: spacing.xs,
     padding: spacing.sm,
-    backgroundColor: colors.secondaryBackground,
-    borderWidth: 1,
-    borderColor: colors.border,
+    backgroundColor: colors.studioMat,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.borderSubtle,
     borderRadius: radii.small,
     gap: spacing.sm,
   },
@@ -275,7 +263,7 @@ const styles = StyleSheet.create({
   },
   stepperCard: {
     flex: 1,
-    minWidth: 96,
+    minWidth: 92,
     gap: spacing.xxs,
   },
   stepperRow: {
@@ -283,20 +271,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: colors.elevatedBackground,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    borderRadius: radii.small,
-    paddingHorizontal: spacing.xxs,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
   },
   stepButton: {
     width: 34,
-    height: 40,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },
   stepPressed: {
-    opacity: 0.65,
+    opacity: 0.6,
   },
   stepperValue: {
     textAlign: 'center',
@@ -305,9 +290,7 @@ const styles = StyleSheet.create({
     minHeight: layout.touchTarget,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.elevatedBackground,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    borderRadius: radii.small,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
   },
 });

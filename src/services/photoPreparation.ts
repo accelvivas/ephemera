@@ -33,6 +33,16 @@ function isValidDimension(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= MIN_IMAGE_DIMENSION_PX;
 }
 
+export async function verifyPhotoReadable(uri: string): Promise<void> {
+  try {
+    const { width, height } = await measureImageDimensions(uri);
+    if (isValidDimension(width) && isValidDimension(height)) return;
+  } catch {
+    // Report the same actionable message for unreadable and missing photos.
+  }
+  throw new EphemeraStorageError('IMAGE_NOT_FOUND', 'Your photo is unavailable. Return to editing to select it again.');
+}
+
 /**
  * Validates a captured or picked photograph, copies it into temporary app-owned
  * draft storage, verifies decodeable dimensions, and returns a normalized PhotoDraft.

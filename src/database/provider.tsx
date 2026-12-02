@@ -1,5 +1,13 @@
 import { SQLiteProvider, type SQLiteDatabase } from 'expo-sqlite';
-import { Component, useCallback, useState, type PropsWithChildren, type ReactNode } from 'react';
+import {
+  Component,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type PropsWithChildren,
+  type ReactNode,
+} from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppScreen } from '@/components/ui/app-screen';
@@ -8,16 +16,39 @@ import { PrimaryButton } from '@/components/ui/primary-button';
 import { DATABASE_NAME } from '@/database/constants';
 import { getUserFacingStorageMessage, logStorageError } from '@/database/errors';
 import { initializeDatabase } from '@/database/migrations';
-import { ensureStorageDirectories } from '@/services/imageStorage';
+import { pruneThermalArchivePhotoCache } from '@/services/archivePhoto';
+import { ensureStorageDirectories, pruneStaleDraftImages } from '@/services/imageStorage';
+import { cleanupStaleExportFiles } from '@/services/ticketExportStorage';
+import {
+  recoverDeleteImageIntents,
+  recoverSealImageIntents,
+} from '@/services/ticketPersistence';
 import { colors, spacing } from '@/theme/tokens';
+
+export type DatabaseInitStatus = 'loading' | 'ready' | 'error';
+
+const DEFERRED_MAINTENANCE_DELAY_MS = 1500;
 
 async function initializeEphemeraStorage(db: SQLiteDatabase): Promise<void> {
   await initializeDatabase(db);
   ensureStorageDirectories();
+  await recoverSealImageIntents(db);
+  await recoverDeleteImageIntents(db);
+}
+
+function runDeferredStorageMaintenance(): void {
+  try {
+    cleanupStaleExportFiles(new Set());
+  } catch {
+    // Best-effort cleanup of stale export files.
+  }
+  pruneThermalArchivePhotoCache();
+  pruneStaleDraftImages();
 }
 
 interface DatabaseErrorBoundaryProps {
   children: ReactNode;
+  onError?: () => void;
   onRetry: () => void;
 }
 
@@ -39,6 +70,7 @@ class DatabaseErrorBoundary extends Component<
 
   componentDidCatch(error: Error): void {
     logStorageError('DatabaseProvider', error);
+    this.props.onError?.();
   }
 
   private handleRetry = (): void => {
@@ -70,16 +102,50 @@ class DatabaseErrorBoundary extends Component<
   }
 }
 
-export function DatabaseProvider({ children }: PropsWithChildren) {
-  const [attempt, setAttempt] = useState(0);
+interface DatabaseProviderProps extends PropsWithChildren {
+  readonly onStatusChange?: (status: DatabaseInitStatus) => void;
+}
 
-  const handleRetry = useCallback(() => {
-    setAttempt((current) => current + 1);
+export function DatabaseProvider({ children, onStatusChange }: DatabaseProviderProps) {
+  const [attempt, setAttempt] = useState(0);
+  const maintenanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearMaintenanceTimer = useCallback(() => {
+    if (maintenanceTimerRef.current !== null) {
+      clearTimeout(maintenanceTimerRef.current);
+      maintenanceTimerRef.current = null;
+    }
   }, []);
 
+  useEffect(() => clearMaintenanceTimer, [clearMaintenanceTimer]);
+
+  const handleInit = useCallback(
+    async (db: SQLiteDatabase) => {
+      await initializeEphemeraStorage(db);
+      onStatusChange?.('ready');
+      clearMaintenanceTimer();
+      maintenanceTimerRef.current = setTimeout(() => {
+        maintenanceTimerRef.current = null;
+        runDeferredStorageMaintenance();
+      }, DEFERRED_MAINTENANCE_DELAY_MS);
+    },
+    [clearMaintenanceTimer, onStatusChange]
+  );
+
+  const handleError = useCallback(() => {
+    clearMaintenanceTimer();
+    onStatusChange?.('error');
+  }, [clearMaintenanceTimer, onStatusChange]);
+
+  const handleRetry = useCallback(() => {
+    clearMaintenanceTimer();
+    onStatusChange?.('loading');
+    setAttempt((current) => current + 1);
+  }, [clearMaintenanceTimer, onStatusChange]);
+
   return (
-    <DatabaseErrorBoundary key={attempt} onRetry={handleRetry}>
-      <SQLiteProvider databaseName={DATABASE_NAME} onInit={initializeEphemeraStorage}>
+    <DatabaseErrorBoundary key={attempt} onError={handleError} onRetry={handleRetry}>
+      <SQLiteProvider databaseName={DATABASE_NAME} onInit={handleInit}>
         {children}
       </SQLiteProvider>
     </DatabaseErrorBoundary>

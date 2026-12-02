@@ -1,11 +1,12 @@
 import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ClassicTicket } from '@/components/ticket/classic-ticket';
+import { TicketRenderer } from '@/components/ticket/ticket-renderer';
 import type { TicketRenderModel } from '@/components/ticket/ticket-render-model';
 import { AppHeader } from '@/components/ui/app-header';
 import { PrimaryButton } from '@/components/ui/primary-button';
-import { colors, layout, spacing } from '@/theme/tokens';
+import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
+import { colors, spacing } from '@/theme/tokens';
 
 interface TicketPreviewModalProps {
   readonly model: TicketRenderModel;
@@ -14,6 +15,9 @@ interface TicketPreviewModalProps {
 }
 
 export function TicketPreviewModal({ model, onClose, visible }: TicketPreviewModalProps) {
+  const responsive = useResponsiveLayout();
+  const ticketWidth = responsive.getTicketWidth(model.templateType, 'modal');
+
   return (
     <Modal
       animationType="fade"
@@ -22,7 +26,15 @@ export function TicketPreviewModal({ model, onClose, visible }: TicketPreviewMod
       visible={visible}
     >
       <SafeAreaView edges={['top', 'right', 'bottom', 'left']} style={styles.safeArea}>
-        <View style={styles.inner}>
+        <View
+          style={[
+            styles.inner,
+            {
+              maxWidth: responsive.maxContentWidth,
+              paddingHorizontal: responsive.screenPadding,
+            },
+          ]}
+        >
           <AppHeader
             backAccessibilityLabel="Close ticket preview"
             eyebrow="STUDIO / LIVE PROOF"
@@ -34,7 +46,7 @@ export function TicketPreviewModal({ model, onClose, visible }: TicketPreviewMod
             contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
           >
-            <ClassicTicket model={model} mode="preview" />
+            <TicketRenderer model={model} mode="preview" width={ticketWidth} />
           </ScrollView>
 
           <View style={styles.footer}>
@@ -54,13 +66,12 @@ const styles = StyleSheet.create({
   inner: {
     flex: 1,
     width: '100%',
-    maxWidth: layout.contentMaxWidth,
     alignSelf: 'center',
-    paddingHorizontal: layout.screenPadding,
   },
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
+    alignItems: 'center',
     paddingVertical: spacing.lg,
   },
   footer: {

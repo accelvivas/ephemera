@@ -11,45 +11,137 @@ import {
   normalizeIsoTimestamp,
   normalizeOptionalText,
   normalizeTicketTitle,
+  updateTicket,
 } from '@/database/ticketRepository';
+import { deleteThermalArchivePhotoCache } from '@/services/archivePhoto';
 import {
+  clearDeleteImageIntent,
+  clearSealImageIntent,
   deleteTicketImage,
   imageExists,
+  isPreparedDraftImage,
+  listDeleteImageIntents,
+  listSealImageIntents,
+  recordDeleteImageIntent,
   resolveImageUri,
   saveTicketImage,
 } from '@/services/imageStorage';
+import { verifyPhotoReadable } from '@/services/photoPreparation';
 import {
   TICKET_CONSTRAINTS,
   type DeleteSavedTicketResult,
   type SaveValidatedTicketInput,
   type TicketRecord,
+  type UpdateTicketInput,
 } from '@/types/ticket';
 
-const inFlightTicketSaves = new Set<string>();
+const inFlightTicketSaves = new Map<string, Promise<TicketRecord>>();
+const ticketMutationQueues = new Map<string, Promise<void>>();
 
-/**
- * Coordinates image file storage and SQLite persistence for a finalized ticket:
- * 1. Validates ticket fields and guards against duplicate submissions.
- * 2. Copies the source photograph into permanent private `images/` storage.
- * 3. Verifies the copied file exists on disk.
- * 4. Allocates a unique serial number and inserts the SQLite record atomically.
- * 5. Removes the newly copied permanent image if the database insert fails,
- *    leaving the original source/draft image untouched.
- */
-export async function saveValidatedTicket(
+async function runWithTicketMutationLock<T>(
+  ticketId: string,
+  operation: () => Promise<T>
+): Promise<T> {
+  const previous = ticketMutationQueues.get(ticketId) ?? Promise.resolve();
+  let release: () => void = () => undefined;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const tail = previous.then(() => gate);
+  ticketMutationQueues.set(ticketId, tail);
+
+  await previous;
+  try {
+    return await operation();
+  } finally {
+    release();
+    if (ticketMutationQueues.get(ticketId) === tail) {
+      ticketMutationQueues.delete(ticketId);
+    }
+  }
+}
+
+async function reconcileImageIntent(db: SQLiteDatabase, imageRef: string) {
+  const reference = await db.getFirstAsync<{ id: string }>(
+    'SELECT id FROM stubs WHERE image_uri = ? LIMIT 1',
+    [imageRef]
+  );
+  if (!reference) await deleteTicketImage(imageRef);
+  clearSealImageIntent(imageRef);
+}
+
+export async function recoverSealImageIntents(db: SQLiteDatabase): Promise<void> {
+  try {
+    for (const imageRef of listSealImageIntents()) {
+      try {
+        await reconcileImageIntent(db, imageRef);
+      } catch (error) {
+        logStorageError('recoverSealImageIntent', error);
+      }
+    }
+  } catch (error) {
+    logStorageError('listSealImageIntents', error);
+  }
+}
+
+export async function recoverDeleteImageIntents(db: SQLiteDatabase): Promise<void> {
+  try {
+    for (const imageRef of listDeleteImageIntents()) {
+      try {
+        const reference = await db.getFirstAsync<{ id: string }>(
+          'SELECT id FROM stubs WHERE image_uri = ? LIMIT 1',
+          [imageRef]
+        );
+        if (!reference) {
+          await deleteTicketImage(imageRef);
+          await deleteThermalArchivePhotoCache(imageRef);
+        }
+        clearDeleteImageIntent(imageRef);
+      } catch (error) {
+        logStorageError('recoverDeleteImageIntent', error);
+      }
+    }
+  } catch (error) {
+    logStorageError('listDeleteImageIntents', error);
+  }
+}
+
+function confirmSavedRecord(record: TicketRecord): TicketRecord {
+  if (!imageExists(record.imageUri)) {
+    throw new EphemeraStorageError(
+      'SAVE_OUTCOME_UNKNOWN',
+      'The archive contains this ticket, but its photograph is unavailable.'
+    );
+  }
+  try {
+    clearSealImageIntent(record.imageUri);
+  } catch (error) {
+    logStorageError('clearCommittedSealIntent', error);
+  }
+  return record;
+}
+
+export function saveValidatedTicket(
   db: SQLiteDatabase,
   input: SaveValidatedTicketInput
 ): Promise<TicketRecord> {
   const ticketId = input.id !== undefined ? assertValidTicketId(input.id) : generateTicketUuid();
+  const pending = inFlightTicketSaves.get(ticketId);
+  if (pending) return pending;
+  const operation = persistTicket(db, ticketId, { ...input }).finally(() => {
+    inFlightTicketSaves.delete(ticketId);
+  });
+  inFlightTicketSaves.set(ticketId, operation);
+  return operation;
+}
 
-  if (inFlightTicketSaves.has(ticketId)) {
-    throw new EphemeraStorageError('DUPLICATE_TICKET');
-  }
-
-  inFlightTicketSaves.add(ticketId);
-
-  let copiedImageRef: string | null = null;
-
+async function persistTicket(db: SQLiteDatabase, ticketId: string, input: SaveValidatedTicketInput) {
+  const existing = await getTicketById(db, ticketId).catch(() => {
+    throw new EphemeraStorageError('SAVE_OUTCOME_UNKNOWN');
+  });
+  if (existing) return confirmSavedRecord(existing);
+  const intentsForTicket = () => listSealImageIntents()
+    .filter((imageRef) => imageRef.startsWith(`images/${ticketId}.`));
   try {
     const title = normalizeTicketTitle(input.title);
     const caption = normalizeOptionalText(
@@ -57,36 +149,34 @@ export async function saveValidatedTicket(
       'Caption',
       TICKET_CONSTRAINTS.captionMaxLength
     );
-    const backNote = normalizeOptionalText(input.backNote, 'Back note');
-    const locationName = normalizeOptionalText(input.locationName, 'Location');
+    const backNote = normalizeOptionalText(
+      input.backNote,
+      'Back note',
+      TICKET_CONSTRAINTS.backNoteMaxLength
+    );
+    const locationName = normalizeOptionalText(
+      input.locationName,
+      'Location',
+      TICKET_CONSTRAINTS.locationNameMaxLength
+    );
     const templateType = assertTicketTemplateType(input.templateType);
     const momentAt = normalizeIsoTimestamp(input.momentAt, 'Moment timestamp');
-    const validatedAt =
-      input.validatedAt !== undefined
-        ? normalizeIsoTimestamp(input.validatedAt, 'Validation timestamp')
-        : new Date().toISOString();
 
     const sourceImageUri =
       typeof input.sourceImageUri === 'string' ? input.sourceImageUri.trim() : '';
-    if (!sourceImageUri) {
-      throw new EphemeraStorageError('INVALID_INPUT', 'A photograph is required before saving.');
+    if (!isPreparedDraftImage(sourceImageUri)) {
+      throw new EphemeraStorageError('IMAGE_NOT_FOUND', 'Your photo is unavailable. Return to editing to select it again.');
     }
+    await verifyPhotoReadable(sourceImageUri);
 
-    if (input.id !== undefined) {
-      const existing = await getTicketById(db, ticketId);
-      if (existing) {
-        throw new EphemeraStorageError('DUPLICATE_TICKET');
-      }
-    }
-
-    const storedImage = await saveTicketImage(sourceImageUri, ticketId);
-    copiedImageRef = storedImage.imageRef;
+    for (const imageRef of intentsForTicket()) await reconcileImageIntent(db, imageRef);
+    const storedImage = await saveTicketImage(sourceImageUri, ticketId, true);
 
     if (!imageExists(storedImage.imageRef)) {
       throw new EphemeraStorageError('FILE_COPY_FAILED');
     }
 
-    return await createTicket(db, {
+    const record = await createTicket(db, {
       id: ticketId,
       title,
       caption,
@@ -95,53 +185,94 @@ export async function saveValidatedTicket(
       imageUri: storedImage.imageRef,
       locationName,
       momentAt,
-      validatedAt,
+      validatedAt: input.validatedAt,
     });
+    return confirmSavedRecord(record);
   } catch (error) {
-    if (copiedImageRef) {
-      try {
-        await deleteTicketImage(copiedImageRef);
-      } catch (cleanupError) {
-        logStorageError('saveValidatedTicket.rollbackImage', cleanupError);
-      }
+    const committed = await getTicketById(db, ticketId).catch(() => {
+      throw new EphemeraStorageError('SAVE_OUTCOME_UNKNOWN');
+    });
+    if (committed) return confirmSavedRecord(committed);
+    try {
+      for (const imageRef of intentsForTicket()) await reconcileImageIntent(db, imageRef);
+    } catch (cleanupError) {
+      logStorageError('saveValidatedTicket.reconcileImages', cleanupError);
     }
 
     logStorageError('saveValidatedTicket', error);
     throw classifySqliteError(error);
-  } finally {
-    inFlightTicketSaves.delete(ticketId);
   }
 }
 
 /**
- * Deletes a saved ticket record from SQLite and removes its permanently stored image
- * only when no remaining ticket references the same file path.
+ * Updates only permitted descriptive metadata on an existing saved ticket,
+ * serialized per ticket ID against concurrent edits or deletions.
+ */
+export async function updateSavedTicketMetadata(
+  db: SQLiteDatabase,
+  id: string,
+  updates: UpdateTicketInput
+): Promise<TicketRecord | null> {
+  const validId = assertValidTicketId(id);
+  return runWithTicketMutationLock(validId, () => updateTicket(db, validId, updates));
+}
+
+/**
+ * Deletes a saved ticket record from SQLite first, then removes its permanently
+ * stored image and derived thermal cache only when no remaining ticket references
+ * the same file path. Preserves a durable cleanup intent if file removal fails.
  */
 export async function deleteSavedTicket(
   db: SQLiteDatabase,
   id: string
 ): Promise<DeleteSavedTicketResult> {
-  const deletion = await deleteTicketRecord(db, id);
+  const validId = assertValidTicketId(id);
 
-  if (!deletion.deleted) {
-    return {
-      deleted: false,
-      imageDeleted: false,
-    };
-  }
+  return runWithTicketMutationLock(validId, async () => {
+    const deletion = await deleteTicketRecord(db, validId);
 
-  if (!deletion.imageUri || deletion.isImageStillReferenced) {
-    return {
-      deleted: true,
-      imageDeleted: false,
-    };
-  }
+    if (!deletion.deleted) {
+      return {
+        deleted: false,
+        imageDeleted: false,
+      };
+    }
 
-  const imageDeleted = await deleteTicketImage(deletion.imageUri);
-  return {
-    deleted: true,
-    imageDeleted,
-  };
+    if (!deletion.imageUri || deletion.isImageStillReferenced) {
+      return {
+        deleted: true,
+        imageDeleted: false,
+      };
+    }
+
+    try {
+      recordDeleteImageIntent(deletion.imageUri);
+    } catch (error) {
+      logStorageError('recordDeleteImageIntent', error);
+    }
+
+    try {
+      const imageDeleted = await deleteTicketImage(deletion.imageUri);
+      await deleteThermalArchivePhotoCache(deletion.imageUri);
+      try {
+        clearDeleteImageIntent(deletion.imageUri);
+      } catch (clearError) {
+        logStorageError('clearDeleteImageIntent', clearError);
+      }
+      return {
+        deleted: true,
+        imageDeleted,
+        cleanupPending: false,
+      };
+    } catch (error) {
+      logStorageError('deleteSavedTicket.cleanup', error);
+      return {
+        deleted: true,
+        imageDeleted: false,
+        cleanupPending: true,
+      };
+    }
+  });
 }
 
 /**

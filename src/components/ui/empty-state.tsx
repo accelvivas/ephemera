@@ -41,6 +41,7 @@ export function EmptyState({
 const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
+    paddingHorizontal: spacing.sm,
   },
   artwork: {
     width: '100%',
@@ -48,7 +49,8 @@ const styles = StyleSheet.create({
   },
   copy: {
     alignItems: 'center',
-    marginTop: spacing.xxl,
+    marginTop: spacing.xl,
+    maxWidth: 310,
   },
   title: {
     textAlign: 'center',
@@ -59,7 +61,7 @@ const styles = StyleSheet.create({
   },
   action: {
     width: '100%',
-    maxWidth: 320,
+    maxWidth: 280,
     marginTop: spacing.xl,
   },
 });

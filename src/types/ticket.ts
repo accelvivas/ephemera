@@ -19,6 +19,8 @@ export interface PhotoDraft {
 export const TICKET_CONSTRAINTS = {
   titleMaxLength: 30,
   captionMaxLength: 100,
+  backNoteMaxLength: 280,
+  locationNameMaxLength: 100,
   serialPaddingDigits: 5,
 } as const;
 
@@ -87,6 +89,7 @@ export interface UpdateTicketInput {
  * Intentionally distinct from TicketRecord so drafts cannot be treated as saved stubs.
  */
 export interface TicketDraft {
+  readonly id: string;
   readonly status: 'draft';
   readonly templateType: TicketTemplateType;
   readonly photo: PhotoDraft | null;
@@ -100,6 +103,7 @@ export interface TicketDraft {
 export interface DeleteSavedTicketResult {
   readonly deleted: boolean;
   readonly imageDeleted: boolean;
+  readonly cleanupPending?: boolean;
 }
 
 export function isTicketTemplateType(value: unknown): value is TicketTemplateType {

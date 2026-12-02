@@ -8,7 +8,7 @@ export default function NotFoundScreen() {
     <UnavailableState
       detail="ROUTE / NOT FOUND"
       eyebrow="ARCHIVE NAVIGATION"
-      message="This address does not match an available Ephemera screen or ticket reference."
+      message="This address does not match an available ephemera screen or ticket reference."
       onBack={goBack}
       onReturnHome={goToArchive}
       title="This page is not in the archive."

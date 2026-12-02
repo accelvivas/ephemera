@@ -11,12 +11,13 @@ export type EphemeraStorageErrorCode =
   | 'FILE_DELETE_FAILED'
   | 'INSUFFICIENT_STORAGE'
   | 'SAVE_INTERRUPTED'
+  | 'SAVE_OUTCOME_UNKNOWN'
   | 'STORAGE_OPERATION_FAILED';
 
 const DEFAULT_USER_MESSAGES: Record<EphemeraStorageErrorCode, string> = {
   DB_INIT_FAILED: 'Unable to open your local archive right now. Please try again.',
   UNSUPPORTED_SCHEMA_VERSION:
-    'Your local archive was created by a newer version of Ephemera and cannot be opened safely.',
+    'Your local archive was created by a newer version of ephemera and cannot be opened safely.',
   DB_CONSTRAINT_VIOLATION: 'This memory could not be saved because one of its fields is invalid.',
   DUPLICATE_TICKET: 'This memory has already been saved.',
   INVALID_INPUT: 'Please check your ticket details and try again.',
@@ -27,6 +28,7 @@ const DEFAULT_USER_MESSAGES: Record<EphemeraStorageErrorCode, string> = {
   FILE_DELETE_FAILED: 'Unable to remove the stored photograph file.',
   INSUFFICIENT_STORAGE: 'There is not enough free storage space on this device.',
   SAVE_INTERRUPTED: 'Saving was interrupted before completion. Your existing archive is unchanged.',
+  SAVE_OUTCOME_UNKNOWN: 'The save could not be confirmed. Check the archive again before editing this draft.',
   STORAGE_OPERATION_FAILED: 'A local storage error occurred. Please try again.',
 };
 

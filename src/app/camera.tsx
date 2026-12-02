@@ -11,13 +11,15 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ActionButton } from '@/components/ui/action-button';
 import { AppHeader } from '@/components/ui/app-header';
 import { AppScreen } from '@/components/ui/app-screen';
 import { AppText } from '@/components/ui/app-text';
 import { IconButton } from '@/components/ui/icon-button';
 import { PrimaryButton } from '@/components/ui/primary-button';
 import { getUserFacingStorageMessage, logStorageError } from '@/database/errors';
-import { useTicketDraft } from '@/features/ticket-draft/ticket-draft-context';
+import { useTicketDraftActions } from '@/features/ticket-draft/ticket-draft-context';
+import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { useArchiveNavigation } from '@/navigation/use-archive-navigation';
 import { preparePhotoDraft } from '@/services/photoPreparation';
 import { pickPhotoFromGallery } from '@/services/photoPicker';
@@ -34,8 +36,9 @@ const FLASH_LABELS: Record<FlashMode, string> = {
 
 export default function CameraScreen() {
   const router = useRouter();
+  const responsive = useResponsiveLayout();
   const { goBack } = useArchiveNavigation();
-  const { setPhoto } = useTicketDraft();
+  const { setPhoto } = useTicketDraftActions();
   const [permission, requestPermission] = useCameraPermissions();
 
   const cameraRef = useRef<CameraView | null>(null);
@@ -202,8 +205,17 @@ export default function CameraScreen() {
 
   if (!permission.granted) {
     return (
-      <AppScreen>
-        <AppHeader eyebrow="CAMERA / PERMISSION" onBack={goBack} title="CAPTURE MOMENT" />
+      <AppScreen
+        fixedHeader={
+          <AppHeader
+            eyebrow="CAMERA / PERMISSION"
+            onBack={goBack}
+            title="CAPTURE MOMENT"
+            variant="compact"
+          />
+        }
+        scrollable
+      >
         <View style={styles.permissionContent}>
           <AppText accessibilityRole="header" variant="pageHeading">
             Camera access needed.
@@ -223,19 +235,13 @@ export default function CameraScreen() {
             ) : (
               <PrimaryButton label="Open Settings" onPress={() => void Linking.openSettings()} />
             )}
-            <Pressable
-              accessibilityRole="button"
+            <ActionButton
               disabled={isPickingGallery}
+              label={isPickingGallery ? 'Opening Gallery...' : 'Choose from Gallery'}
+              loading={isPickingGallery}
               onPress={() => void handleChooseFromGallery()}
-              style={({ pressed }) => [
-                styles.secondaryAction,
-                pressed ? styles.secondaryActionPressed : undefined,
-              ]}
-            >
-              <AppText variant="button">
-                {isPickingGallery ? 'Opening Gallery...' : 'Choose from Gallery'}
-              </AppText>
-            </Pressable>
+              variant="secondary"
+            />
           </View>
         </View>
       </AppScreen>
@@ -243,10 +249,20 @@ export default function CameraScreen() {
   }
 
   const shouldRenderCamera = isFocused && isAppActive;
+  const shutterOuterSize = responsive.isShortHeight ? 66 : 76;
+  const shutterInnerSize = responsive.isShortHeight ? 52 : 60;
 
   return (
     <SafeAreaView edges={['top', 'right', 'bottom', 'left']} style={styles.container}>
-      <View style={styles.topBar}>
+      <View
+        style={[
+          styles.topBar,
+          {
+            paddingHorizontal: responsive.screenPadding,
+            maxWidth: responsive.maxContentWidth,
+          },
+        ]}
+      >
         <IconButton accessibilityLabel="Close camera" onPress={returnToCustomizer}>
           <AppText color={colors.textPrimary} style={styles.closeGlyph}>
             ✕
@@ -254,10 +270,10 @@ export default function CameraScreen() {
         </IconButton>
 
         <View style={styles.titleBlock}>
-          <AppText accessibilityRole="header" variant="sectionHeading">
+          <AppText accessibilityRole="header" numberOfLines={1} variant="sectionHeading">
             CAPTURE MOMENT
           </AppText>
-          <AppText color={colors.textSecondary} variant="metadata">
+          <AppText color={colors.textSecondary} numberOfLines={1} variant="metadata">
             FRAME YOUR MEMORY
           </AppText>
         </View>
@@ -274,7 +290,15 @@ export default function CameraScreen() {
         </Pressable>
       </View>
 
-      <View style={styles.previewFrame}>
+      <View
+        style={[
+          styles.previewFrame,
+          {
+            marginHorizontal: responsive.screenPadding,
+            maxWidth: responsive.maxContentWidth - 2 * responsive.screenPadding,
+          },
+        ]}
+      >
         {shouldRenderCamera ? (
           <CameraView
             ref={cameraRef}
@@ -289,25 +313,45 @@ export default function CameraScreen() {
           <View style={styles.cameraPausedPlaceholder} />
         )}
 
-        <View pointerEvents="none" style={styles.guideOverlay}>
+        <View
+          pointerEvents="none"
+          style={[
+            styles.guideOverlay,
+            { padding: responsive.isCompact || responsive.isShortHeight ? spacing.md : spacing.xl },
+          ]}
+        >
           <View style={styles.guideFrame}>
             <View style={[styles.corner, styles.cornerTopLeft]} />
             <View style={[styles.corner, styles.cornerTopRight]} />
             <View style={[styles.corner, styles.cornerBottomLeft]} />
             <View style={[styles.corner, styles.cornerBottomRight]} />
+            <View style={styles.frameLabelPill}>
+              <AppText color={colors.textPrimary} style={styles.frameLabelText} variant="metadata">
+                4 : 3 PRINT CROP
+              </AppText>
+            </View>
           </View>
         </View>
       </View>
 
       {errorMessage ? (
-        <View style={styles.errorBanner}>
+        <View style={[styles.errorBanner, { paddingHorizontal: responsive.screenPadding }]}>
           <AppText color={colors.error} style={styles.errorText} variant="support">
             {errorMessage}
           </AppText>
         </View>
       ) : null}
 
-      <View style={styles.controlsBar}>
+      <View
+        style={[
+          styles.controlsBar,
+          {
+            paddingHorizontal: responsive.screenPadding,
+            paddingVertical: responsive.isShortHeight ? spacing.sm : spacing.lg,
+            maxWidth: responsive.maxContentWidth,
+          },
+        ]}
+      >
         <View style={styles.controlSlot}>
           <AppText color={colors.textSecondary} variant="metadata">
             {facing === 'back' ? 'REAR' : 'FRONT'}
@@ -322,6 +366,11 @@ export default function CameraScreen() {
           onPress={() => void handleCapture()}
           style={({ pressed }) => [
             styles.shutterOuter,
+            {
+              width: shutterOuterSize,
+              height: shutterOuterSize,
+              borderRadius: shutterOuterSize / 2,
+            },
             !isCameraReady ? styles.shutterDisabled : undefined,
             pressed && isCameraReady && !isCapturing ? styles.shutterPressed : undefined,
           ]}
@@ -329,7 +378,17 @@ export default function CameraScreen() {
           {isCapturing ? (
             <ActivityIndicator color={colors.ticketPaper} size="small" />
           ) : (
-            <View style={[styles.shutterInner, !isCameraReady ? styles.shutterInnerDisabled : undefined]} />
+            <View
+              style={[
+                styles.shutterInner,
+                {
+                  width: shutterInnerSize,
+                  height: shutterInnerSize,
+                  borderRadius: shutterInnerSize / 2,
+                },
+                !isCameraReady ? styles.shutterInnerDisabled : undefined,
+              ]}
+            />
           )}
         </Pressable>
 
@@ -355,18 +414,22 @@ const styles = StyleSheet.create({
     backgroundColor: colors.appBackground,
   },
   topBar: {
-    minHeight: 68,
+    width: '100%',
+    alignSelf: 'center',
+    minHeight: 52,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: layout.compactScreenPadding,
-    paddingVertical: spacing.xs,
+    gap: spacing.xs,
+    paddingVertical: 4,
   },
   closeGlyph: {
     fontSize: 20,
     lineHeight: 24,
   },
   titleBlock: {
+    flex: 1,
+    minWidth: 0,
     alignItems: 'center',
     gap: spacing.xxs,
   },
@@ -385,7 +448,8 @@ const styles = StyleSheet.create({
   },
   previewFrame: {
     flex: 1,
-    marginHorizontal: spacing.md,
+    width: '100%',
+    alignSelf: 'center',
     borderRadius: radii.medium,
     overflow: 'hidden',
     backgroundColor: colors.secondaryBackground,
@@ -407,8 +471,21 @@ const styles = StyleSheet.create({
   },
   guideFrame: {
     width: '100%',
-    maxWidth: 340,
-    aspectRatio: 3 / 4,
+    maxWidth: 344,
+    aspectRatio: 4 / 3,
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    paddingBottom: spacing.xs,
+  },
+  frameLabelPill: {
+    paddingHorizontal: spacing.xs,
+    paddingVertical: 2,
+    backgroundColor: 'rgba(10, 10, 12, 0.48)',
+  },
+  frameLabelText: {
+    fontSize: 8.5,
+    letterSpacing: 1.4,
+    opacity: 0.78,
   },
   corner: {
     position: 'absolute',
@@ -448,11 +525,11 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   controlsBar: {
+    width: '100%',
+    alignSelf: 'center',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: layout.screenPadding,
-    paddingVertical: spacing.lg,
   },
   controlSlot: {
     flex: 1,

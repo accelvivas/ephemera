@@ -27,6 +27,7 @@ export function UnavailableState({
     <AppScreen>
       <AppHeader eyebrow={eyebrow} onBack={onBack} />
       <View style={styles.content}>
+        <View style={styles.rule} />
         <AppText accessibilityRole="header" variant="pageHeading">
           {title}
         </AppText>
@@ -51,6 +52,12 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     paddingBottom: spacing.xxxl,
+  },
+  rule: {
+    width: 32,
+    height: 1,
+    backgroundColor: colors.accent,
+    marginBottom: spacing.md,
   },
   message: {
     maxWidth: 420,

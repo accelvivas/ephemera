@@ -1,3 +1,4 @@
+import * as Crypto from 'expo-crypto';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { classifySqliteError, EphemeraStorageError, logStorageError } from '@/database/errors';
@@ -59,25 +60,30 @@ export interface DeleteTicketRecordResult {
 }
 
 export function generateTicketUuid(): string {
+  if (typeof Crypto.randomUUID === 'function') {
+    return Crypto.randomUUID();
+  }
+
   if (typeof globalThis.crypto?.randomUUID === 'function') {
     return globalThis.crypto.randomUUID();
   }
 
-  const bytes = new Uint8Array(16);
   if (typeof globalThis.crypto?.getRandomValues === 'function') {
+    const bytes = new Uint8Array(16);
     globalThis.crypto.getRandomValues(bytes);
-  } else {
-    for (let index = 0; index < bytes.length; index += 1) {
-      bytes[index] = Math.floor(Math.random() * 256);
-    }
+
+    // RFC 4122 version 4 UUID bits
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+
+    const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0'));
+    return `${hex.slice(0, 4).join('')}-${hex.slice(4, 6).join('')}-${hex.slice(6, 8).join('')}-${hex.slice(8, 10).join('')}-${hex.slice(10, 16).join('')}`;
   }
 
-  // RFC 4122 version 4 UUID bits
-  bytes[6] = (bytes[6] & 0x0f) | 0x40;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
-
-  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0'));
-  return `${hex.slice(0, 4).join('')}-${hex.slice(4, 6).join('')}-${hex.slice(6, 8).join('')}-${hex.slice(8, 10).join('')}-${hex.slice(10, 16).join('')}`;
+  throw new EphemeraStorageError(
+    'STORAGE_OPERATION_FAILED',
+    'Secure identifier generation is unavailable on this device.'
+  );
 }
 
 export function isValidTicketId(value: unknown): value is string {
@@ -200,14 +206,21 @@ export async function createTicket(
     'Caption',
     TICKET_CONSTRAINTS.captionMaxLength
   );
-  const backNote = normalizeOptionalText(input.backNote, 'Back note');
-  const locationName = normalizeOptionalText(input.locationName, 'Location');
+  const backNote = normalizeOptionalText(
+    input.backNote,
+    'Back note',
+    TICKET_CONSTRAINTS.backNoteMaxLength
+  );
+  const locationName = normalizeOptionalText(
+    input.locationName,
+    'Location',
+    TICKET_CONSTRAINTS.locationNameMaxLength
+  );
   const templateType = assertTicketTemplateType(input.templateType);
   const momentAt = normalizeIsoTimestamp(input.momentAt, 'Moment timestamp');
-  const validatedAt =
-    input.validatedAt !== undefined
-      ? normalizeIsoTimestamp(input.validatedAt, 'Validation timestamp')
-      : new Date().toISOString();
+  const suppliedValidationTime = input.validatedAt === undefined
+    ? undefined
+    : normalizeIsoTimestamp(input.validatedAt, 'Validation timestamp');
 
   const imageUri = typeof input.imageUri === 'string' ? input.imageUri.trim() : '';
   if (!isAppOwnedImageRef(imageUri)) {
@@ -221,7 +234,11 @@ export async function createTicket(
 
   try {
     return await runExclusiveWriteTransaction(db, async (txn) => {
+      const existing = await getTicketById(txn, id);
+      if (existing) return existing;
+
       const serialNumber = await allocateNextSerialInTransaction(txn);
+      const validatedAt = suppliedValidationTime ?? new Date().toISOString();
 
       await txn.runAsync(
         `INSERT INTO stubs (
@@ -336,12 +353,20 @@ export async function updateTicket(
 
   if (updates.backNote !== undefined) {
     assignments.push('back_note = ?');
-    params.push(normalizeOptionalText(updates.backNote, 'Back note'));
+    params.push(
+      normalizeOptionalText(updates.backNote, 'Back note', TICKET_CONSTRAINTS.backNoteMaxLength)
+    );
   }
 
   if (updates.locationName !== undefined) {
     assignments.push('location_name = ?');
-    params.push(normalizeOptionalText(updates.locationName, 'Location'));
+    params.push(
+      normalizeOptionalText(
+        updates.locationName,
+        'Location',
+        TICKET_CONSTRAINTS.locationNameMaxLength
+      )
+    );
   }
 
   if (assignments.length === 0) {
@@ -444,6 +469,57 @@ export async function filterTickets(
   }
 }
 
+const ARCHIVE_ORDER = 'ORDER BY validated_at DESC, serial_number DESC';
+
+function archiveCriteria(query: string, filter: TicketFilter) {
+  assertValidTicketFilter(filter);
+  const clauses: string[] = [];
+  const params: string[] = [];
+  if (filter !== 'all') {
+    clauses.push('template_type = ?');
+    params.push(filter);
+  }
+  const trimmed = query.trim();
+  if (trimmed) {
+    const pattern = `%${trimmed.replace(/[\\%_]/g, '\\$&')}%`;
+    clauses.push(`(LOWER(title) LIKE LOWER(?) ESCAPE '\\'
+      OR LOWER(COALESCE(location_name, '')) LIKE LOWER(?) ESCAPE '\\')`);
+    params.push(pattern, pattern);
+  }
+  return { where: clauses.length ? `WHERE ${clauses.join(' AND ')}` : '', params };
+}
+
+export type ArchiveTicket = Pick<TicketRecord,
+  'id' | 'serialNumber' | 'title' | 'templateType' | 'imageUri' | 'momentAt' | 'validatedAt'>;
+
+type ArchiveRow = Pick<StubRow,
+  'id' | 'serial_number' | 'title' | 'template_type' | 'image_uri' | 'moment_at' | 'validated_at'>;
+
+export async function getArchiveCollection(db: SQLiteDatabase, query: string, filter: TicketFilter) {
+  const { where, params } = archiveCriteria(query, filter);
+  try {
+    const [rows, total] = await Promise.all([
+      db.getAllAsync<ArchiveRow>(
+        `SELECT id, serial_number, title, template_type, image_uri, moment_at, validated_at
+         FROM stubs ${where} ${ARCHIVE_ORDER}`, params
+      ),
+      where ? countTickets(db) : undefined,
+    ]);
+    const tickets: ArchiveTicket[] = rows.map((row) => ({
+      id: row.id,
+      serialNumber: row.serial_number,
+      title: row.title,
+      templateType: assertTicketTemplateType(row.template_type),
+      imageUri: row.image_uri,
+      momentAt: row.moment_at,
+      validatedAt: row.validated_at,
+    }));
+    return { tickets, total: total ?? tickets.length };
+  } catch (error) {
+    throw classifySqliteError(error);
+  }
+}
+
 export async function searchTickets(
   db: SQLiteDatabase,
   query: string,
@@ -456,33 +532,12 @@ export async function searchTickets(
     return filterTickets(db, filter);
   }
 
-  const escapedQuery = trimmedQuery.replace(/[\\%_]/g, '\\$&');
-  const pattern = `%${escapedQuery}%`;
+  const { where, params } = archiveCriteria(trimmedQuery, filter);
 
   try {
-    const rows =
-      filter === 'all'
-        ? await db.getAllAsync<StubRow>(
-            `SELECT ${STUB_SELECT_COLUMNS}
-             FROM stubs
-             WHERE (
-               LOWER(title) LIKE LOWER(?) ESCAPE '\\'
-               OR LOWER(COALESCE(location_name, '')) LIKE LOWER(?) ESCAPE '\\'
-             )
-             ORDER BY validated_at DESC, serial_number DESC`,
-            [pattern, pattern]
-          )
-        : await db.getAllAsync<StubRow>(
-            `SELECT ${STUB_SELECT_COLUMNS}
-             FROM stubs
-             WHERE template_type = ?
-               AND (
-                 LOWER(title) LIKE LOWER(?) ESCAPE '\\'
-                 OR LOWER(COALESCE(location_name, '')) LIKE LOWER(?) ESCAPE '\\'
-               )
-             ORDER BY validated_at DESC, serial_number DESC`,
-            [filter, pattern, pattern]
-          );
+    const rows = await db.getAllAsync<StubRow>(
+      `SELECT ${STUB_SELECT_COLUMNS} FROM stubs ${where} ${ARCHIVE_ORDER}`, params
+    );
 
     return rows.map(mapStubRowToTicketRecord);
   } catch (error) {
