@@ -19,7 +19,6 @@
 Download the signed standalone Android APK from GitHub Releases (no Expo Go or computer required):
 
 - **Release Page:** [github.com/accelvivas/ephemera/releases/tag/v1.0.0](https://github.com/accelvivas/ephemera/releases/tag/v1.0.0)
-- **Direct APK Download:** [Ephemera-v1.0.0-android.apk](https://github.com/accelvivas/ephemera/releases/download/v1.0.0/Ephemera-v1.0.0-android.apk)
 - **SHA-256 Checksum:** [Ephemera-v1.0.0-android.apk.sha256](https://github.com/accelvivas/ephemera/releases/download/v1.0.0/Ephemera-v1.0.0-android.apk.sha256)
 
 > **Note:** If this repository is private, authorized GitHub access is required to download release assets.
