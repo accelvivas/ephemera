@@ -61,7 +61,23 @@ Expanded Ephemera from 2 to **4 complete, distinct physical-paper templates**:
 - Preserved Phase 11.7 `useTicketDraftActions`, thermal LRU/deduplication cache (skipped for Boarding Pass and Polaroid Stub), deferred startup cache maintenance, and `FlippableTicket` unmount cancellation.
 
 ### APK Build & Physical-Device Status
-- **EAS Build (`v1.0.1`, `versionCode: 2`):** Triggered from the combined Phase 12.1 commit on `main`.
+- **EAS Build (`v1.0.1`, `versionCode: 2`):** **FINISHED**
+  - **Build ID:** `ad8899c0-1c61-4fc9-85b0-492496003ef1` ([View on Expo](https://expo.dev/accounts/accelvivas/projects/ephemera/builds/ad8899c0-1c61-4fc9-85b0-492496003ef1))
+  - **Commit SHA:** `ce9839d0b53870eece7adec65bfaecfa091d5f0b`
+  - **Filename:** `Ephemera-v1.0.1-android.apk`
+  - **File Size:** `129,108,325 bytes` (`123.13 MB`)
+  - **SHA-256 (`Ephemera-v1.0.1-android.apk.sha256`):** `602db4ce97a2e7ad3dcc4eaf4cf3d55c534d8a3f3d1e7aa9548a7869de29aa7b`
+  - **Compiled `AndroidManifest.xml` Verification:**
+    - `package="com.accelvivas.ephemera"`, `versionName="1.0.1"`, `versionCode="2"`
+    - `minSdkVersion="24"`, `targetSdkVersion="36"`
+    - `android.permission.CAMERA`: **PRESENT** (and `RECORD_AUDIO` absent)
+    - `android:debuggable="false"`, `android:allowBackup="false"`, `android:usesCleartextTraffic="false"`, `fullBackupContent` & `dataExtractionRules` compiled, all 6 `ContentProvider`s `exported="false"`
+    - ABIs: `arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`
+    - Embedded JS Bundle: `assets/index.android.bundle` (`3,906,612 bytes` / `3.73 MB` Hermes bytecode)
+    - Signing: APK Signature Scheme v2 (`0x7109871a`) verified with same managed keystore (`oZsK6tc7QP`), zero secrets inside APK.
+- **GitHub Release (`v1.0.1`):** **Draft Created & Assets Attached** (held as draft pending physical-device verification, without overwriting `v1.0.0`):
+  - **Draft Release ID:** `473727289`
+  - **Draft Release URL:** https://github.com/accelvivas/ephemera/releases/tag/untagged-0b1c474271a1f24ecac4
 - **Physical-Device Verification:** Pending installation of `Ephemera-v1.0.1-android.apk` over `v1.0.0` on a physical Android device (camera permission in Settings, typography rendering, in-place upgrade preservation, and end-to-end 4-template visual/export check).
 
 ---
