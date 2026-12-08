@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <strong>Current Release:</strong> <code>v1.0.0</code> · <strong>Package:</strong> <code>com.accelvivas.ephemera</code>
+  <strong>Current Release:</strong> <code>v1.0.1</code> · <strong>Package:</strong> <code>com.accelvivas.ephemera</code>
 </p>
 
 ---
@@ -18,15 +18,16 @@
 
 Download the signed standalone Android APK from GitHub Releases (no Expo Go or computer required):
 
-- **Release Page:** [github.com/accelvivas/ephemera/releases/tag/v1.0.0](https://github.com/accelvivas/ephemera/releases/tag/v1.0.0)
-- **SHA-256 Checksum:** [Ephemera-v1.0.0-android.apk.sha256](https://github.com/accelvivas/ephemera/releases/download/v1.0.0/Ephemera-v1.0.0-android.apk.sha256)
+- **Release Page:** [github.com/accelvivas/ephemera/releases/tag/v1.0.1](https://github.com/accelvivas/ephemera/releases/tag/v1.0.1)
+- **Direct APK Download:** [Ephemera-v1.0.1-android.apk](https://github.com/accelvivas/ephemera/releases/download/v1.0.1/Ephemera-v1.0.1-android.apk)
+- **SHA-256 Checksum:** [Ephemera-v1.0.1-android.apk.sha256](https://github.com/accelvivas/ephemera/releases/download/v1.0.1/Ephemera-v1.0.1-android.apk.sha256)
 
 > **Note:** If this repository is private, authorized GitHub access is required to download release assets.
 
 ### Android Installation Instructions
 
-1. Download `Ephemera-v1.0.0-android.apk` from the release page above.
-2. Open the downloaded file on your Android device.
+1. Download `Ephemera-v1.0.1-android.apk` from the release page above.
+2. Open the downloaded file on your Android device (installs directly over `v1.0.0` without losing saved memories).
 3. If Android prompts you, allow app installation from the trusted browser or file manager used to open the APK.
 4. Complete the installation and launch **Ephemera**.
 
@@ -34,7 +35,7 @@ Download the signed standalone Android APK from GitHub Releases (no Expo Go or c
 
 ## Key Features
 
-- **Classic Stub & Thermal Receipt Templates:** Print photographs onto archival cardstock stubs or monochrome thermal receipts with serrated edges, barcodes, and sequential serial numbers.
+- **Four Collectible Templates:** Classic Stub, Thermal Receipt, Boarding Pass, and Polaroid Memory Stub — each with distinct physical paper styling, serrated or instant-film edges, barcodes/stamps, and custom reverse cards.
 - **Camera & Photo Library Capture:** Built-in camera viewfinder with 4:3 print framing and gallery import.
 - **Signature Tear-to-Seal Ritual:** Tactile perforation tearing gesture (with accessible hold/tap alternatives) to permanently seal a memory into your archive.
 - **Local Archive & Adaptive Navigation:** Collapsible editorial header, title/location search, template filters, and Grid/Stack views.

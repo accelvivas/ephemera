@@ -75,9 +75,11 @@ Expanded Ephemera from 2 to **4 complete, distinct physical-paper templates**:
     - ABIs: `arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`
     - Embedded JS Bundle: `assets/index.android.bundle` (`3,906,612 bytes` / `3.73 MB` Hermes bytecode)
     - Signing: APK Signature Scheme v2 (`0x7109871a`) verified with same managed keystore (`oZsK6tc7QP`), zero secrets inside APK.
-- **GitHub Release (`v1.0.1`):** **Draft Created & Assets Attached** (held as draft pending physical-device verification, without overwriting `v1.0.0`):
-  - **Draft Release ID:** `473727289`
-  - **Draft Release URL:** https://github.com/accelvivas/ephemera/releases/tag/untagged-0b1c474271a1f24ecac4
+- **GitHub Release (`v1.0.1`):** **Published** (`latest`, preserving `v1.0.0`):
+  - **Release ID:** `473727289`
+  - **Release URL:** https://github.com/accelvivas/ephemera/releases/tag/v1.0.1
+  - **APK Download URL:** https://github.com/accelvivas/ephemera/releases/download/v1.0.1/Ephemera-v1.0.1-android.apk
+  - **Checksum Download URL:** https://github.com/accelvivas/ephemera/releases/download/v1.0.1/Ephemera-v1.0.1-android.apk.sha256
 - **Physical-Device Verification:** Pending installation of `Ephemera-v1.0.1-android.apk` over `v1.0.0` on a physical Android device (camera permission in Settings, typography rendering, in-place upgrade preservation, and end-to-end 4-template visual/export check).
 
 ---
