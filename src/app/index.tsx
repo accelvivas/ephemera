@@ -358,7 +358,7 @@ export default function ArchiveScreen() {
               accessibilityRole="header"
               style={[
                 styles.mastheadTitle,
-                { fontSize: mastheadFontSize, lineHeight: mastheadFontSize + 4 },
+                { fontSize: mastheadFontSize, lineHeight: Math.round(mastheadFontSize * 1.3) },
               ]}
               variant="display"
             >
@@ -672,8 +672,9 @@ const styles = StyleSheet.create({
   },
   stickyWordmark: {
     fontSize: 24,
-    lineHeight: 28,
-    letterSpacing: -0.6,
+    lineHeight: 32,
+    letterSpacing: -0.5,
+    paddingHorizontal: 2,
   },
   list: {
     flexGrow: 1,
@@ -694,12 +695,14 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.sm,
   },
   mastheadCopy: {
+    flex: 1,
+    minWidth: 0,
     gap: 2,
   },
   mastheadTitle: {
     fontSize: 44,
-    lineHeight: 46,
-    letterSpacing: -1.1,
+    lineHeight: 58,
+    letterSpacing: -0.8,
   },
   countLine: {
     marginTop: 2,
@@ -724,10 +727,13 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     minWidth: 0,
+    minHeight: 44,
     paddingVertical: spacing.xs,
     color: colors.textPrimary,
     fontFamily: fontFamilies.sans,
     fontSize: 15,
+    lineHeight: 22,
+    includeFontPadding: true,
   },
   clearButton: {
     minHeight: layout.touchTarget,
@@ -872,8 +878,9 @@ const styles = StyleSheet.create({
   blankStubPrompt: {
     fontFamily: fontFamilies.displayItalic,
     fontSize: 22,
-    lineHeight: 26,
+    lineHeight: 30,
     textAlign: 'center',
+    paddingHorizontal: 4,
   },
   blankStubFoot: {
     backgroundColor: colors.ticketPaper,
@@ -890,8 +897,8 @@ const styles = StyleSheet.create({
   },
   emptyHeading: {
     textAlign: 'center',
-    fontSize: 38,
-    lineHeight: 42,
+    fontSize: 36,
+    lineHeight: 48,
   },
   emptyHeadingItalic: {
     color: colors.ticketPaper,

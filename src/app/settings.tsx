@@ -212,7 +212,10 @@ export default function SecuritySettingsScreen() {
             <View style={styles.editorialCopy}>
               <AppText
                 accessibilityRole="header"
-                style={{ fontSize: headingFontSize, lineHeight: headingFontSize + 4 }}
+                style={{
+                  fontSize: headingFontSize,
+                  lineHeight: Math.round(headingFontSize * 1.3),
+                }}
                 variant="display"
               >
                 Security &amp; Privacy
@@ -402,7 +405,7 @@ const styles = StyleSheet.create({
   },
   row: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
     gap: spacing.md,
   },

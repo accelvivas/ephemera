@@ -98,14 +98,16 @@ const styles = StyleSheet.create({
     gap: spacing.xxs,
   },
   labelRow: {
-    minHeight: 16,
+    minHeight: 18,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.sm,
+    gap: spacing.xs,
   },
   label: {
-    letterSpacing: 1.2,
+    flexShrink: 1,
+    letterSpacing: 1.0,
   },
   input: {
     minHeight: 46,
@@ -118,6 +120,7 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.sans,
     fontSize: typography.body.fontSize,
     lineHeight: typography.body.lineHeight,
+    includeFontPadding: true,
   },
   multiline: {
     minHeight: 84,

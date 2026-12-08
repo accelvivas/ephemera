@@ -1,4 +1,4 @@
-import { useCameraPermissions } from 'expo-camera';
+import { Camera, useCameraPermissions } from 'expo-camera';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -150,28 +150,35 @@ export default function CreateScreen() {
       'Camera Access Needed',
       'Camera access is required to take a photo. You can enable it in Settings or choose a photo from your gallery instead.',
       [
-        { text: 'Open Settings', onPress: () => void Linking.openSettings() },
+        {
+          text: 'Open Settings',
+          onPress: () => void runWithExternalActivityProtection(() => Linking.openSettings()),
+        },
         { text: 'Choose from Gallery', onPress: () => void handleChooseFromGallery() },
         { text: 'Cancel', style: 'cancel' },
       ]
     );
-  }, [handleChooseFromGallery]);
+  }, [handleChooseFromGallery, runWithExternalActivityProtection]);
 
   const handleTakePhoto = useCallback(async () => {
     setPhotoError(null);
     setDraftHint(null);
 
-    if (cameraPermission?.granted) {
-      router.navigate('/camera');
-      return;
-    }
-
-    if (cameraPermission && !cameraPermission.canAskAgain) {
-      showCameraDeniedAlert();
-      return;
-    }
-
     try {
+      const currentPermission = cameraPermission?.granted
+        ? cameraPermission
+        : await Camera.getCameraPermissionsAsync();
+
+      if (currentPermission.granted) {
+        router.navigate('/camera');
+        return;
+      }
+
+      if (!currentPermission.canAskAgain) {
+        showCameraDeniedAlert();
+        return;
+      }
+
       const result = await requestCameraPermission();
       if (result.granted) {
         router.navigate('/camera');
@@ -331,7 +338,7 @@ export default function CreateScreen() {
         : 0.54;
   const fitScale = Math.min(1, widthFitScale, heightFitScale);
 
-  const stackTemplateCards = stageColumnWidth < 268 || responsive.isExtraLargeFont;
+  const stackTemplateCards = stageColumnWidth < 300 || responsive.isLargeFont;
   const scrollableTabs = responsive.isLargeFont || stageColumnWidth < 296;
   const stackPhotoActions = responsive.shouldStackControls && !responsive.isTablet;
 
@@ -873,13 +880,13 @@ const styles = StyleSheet.create({
   templateTitle: {
     fontFamily: fontFamilies.sansMedium,
     fontSize: 13,
-    lineHeight: 17,
+    lineHeight: 19,
     textAlign: 'center',
   },
   templateSubtitle: {
     fontFamily: fontFamilies.mono,
     fontSize: 9.5,
-    lineHeight: 13,
+    lineHeight: 15,
     letterSpacing: 0.6,
     textAlign: 'center',
   },

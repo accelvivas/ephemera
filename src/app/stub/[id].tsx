@@ -511,8 +511,10 @@ const styles = StyleSheet.create({
   },
   sideRail: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
-    gap: spacing.xl,
+    justifyContent: 'center',
+    columnGap: spacing.xl,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.borderSubtle,
     paddingHorizontal: spacing.md,
@@ -627,7 +629,8 @@ const styles = StyleSheet.create({
   },
   noteModalHeading: {
     fontSize: 32,
-    lineHeight: 36,
+    lineHeight: 44,
+    paddingHorizontal: 2,
   },
   noteModalText: {
     fontSize: 16,

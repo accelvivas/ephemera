@@ -698,7 +698,7 @@ export function EphemeraIntro({
                   styles.wordmark,
                   {
                     fontSize: wordmarkFontSize,
-                    lineHeight: Math.round(wordmarkFontSize * 1.12),
+                    lineHeight: Math.round(wordmarkFontSize * 1.32),
                   },
                 ]}
               >
@@ -909,7 +909,8 @@ const styles = StyleSheet.create({
   },
   wordmarkClip: {
     overflow: 'hidden',
-    paddingVertical: 4,
+    paddingVertical: 6,
+    paddingHorizontal: 4,
   },
   wordmark: {
     fontFamily: fontFamilies.display,

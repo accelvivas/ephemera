@@ -1,4 +1,11 @@
-import { CameraView, useCameraPermissions, type CameraType, type FlashMode } from 'expo-camera';
+import {
+  Camera,
+  CameraView,
+  useCameraPermissions,
+  type CameraType,
+  type FlashMode,
+  type PermissionResponse,
+} from 'expo-camera';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -18,6 +25,7 @@ import { AppText } from '@/components/ui/app-text';
 import { IconButton } from '@/components/ui/icon-button';
 import { PrimaryButton } from '@/components/ui/primary-button';
 import { getUserFacingStorageMessage, logStorageError } from '@/database/errors';
+import { useAppSecurity } from '@/features/security/app-security-context';
 import { useTicketDraftActions } from '@/features/ticket-draft/ticket-draft-context';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { useArchiveNavigation } from '@/navigation/use-archive-navigation';
@@ -37,9 +45,12 @@ const FLASH_LABELS: Record<FlashMode, string> = {
 export default function CameraScreen() {
   const router = useRouter();
   const responsive = useResponsiveLayout();
+  const { runWithExternalActivityProtection } = useAppSecurity();
   const { goBack } = useArchiveNavigation();
   const { setPhoto } = useTicketDraftActions();
-  const [permission, requestPermission] = useCameraPermissions();
+  const [hookPermission, requestPermission] = useCameraPermissions();
+  const [refreshedPermission, setRefreshedPermission] = useState<PermissionResponse | null>(null);
+  const permission = refreshedPermission ?? hookPermission;
 
   const cameraRef = useRef<CameraView | null>(null);
   const isMountedRef = useRef(true);
@@ -52,7 +63,19 @@ export default function CameraScreen() {
   const [isCameraReady, setIsCameraReady] = useState(false);
   const [isCapturing, setIsCapturing] = useState(false);
   const [isPickingGallery, setIsPickingGallery] = useState(false);
+  const [isRequestingPermission, setIsRequestingPermission] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const refreshCameraPermission = useCallback(async () => {
+    try {
+      const latest = await Camera.getCameraPermissionsAsync();
+      if (isMountedRef.current) {
+        setRefreshedPermission(latest);
+      }
+    } catch {
+      // Keep last known permission state if query fails.
+    }
+  }, []);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -65,7 +88,9 @@ export default function CameraScreen() {
     const subscription = AppState.addEventListener('change', (nextState) => {
       const active = nextState === 'active';
       setIsAppActive(active);
-      if (!active) {
+      if (active) {
+        void refreshCameraPermission();
+      } else {
         setIsCameraReady(false);
         captureLockRef.current = false;
         setIsCapturing(false);
@@ -75,18 +100,19 @@ export default function CameraScreen() {
     return () => {
       subscription.remove();
     };
-  }, []);
+  }, [refreshCameraPermission]);
 
   useFocusEffect(
     useCallback(() => {
       setIsFocused(true);
       setErrorMessage(null);
+      void refreshCameraPermission();
       return () => {
         setIsFocused(false);
         setIsCameraReady(false);
         captureLockRef.current = false;
       };
-    }, [])
+    }, [refreshCameraPermission])
   );
 
   const returnToCustomizer = useCallback(() => {
@@ -182,7 +208,7 @@ export default function CameraScreen() {
     setErrorMessage(null);
 
     try {
-      const result = await pickPhotoFromGallery();
+      const result = await runWithExternalActivityProtection(() => pickPhotoFromGallery());
       if (result.status === 'selected' && isMountedRef.current) {
         setPhoto(result.photo);
         returnToCustomizer();
@@ -197,10 +223,59 @@ export default function CameraScreen() {
         setIsPickingGallery(false);
       }
     }
-  }, [isPickingGallery, returnToCustomizer, setPhoto]);
+  }, [isPickingGallery, returnToCustomizer, runWithExternalActivityProtection, setPhoto]);
+
+  const handleRequestCameraAccess = useCallback(async () => {
+    if (isRequestingPermission) return;
+    setIsRequestingPermission(true);
+    setErrorMessage(null);
+    try {
+      const result = await requestPermission();
+      if (isMountedRef.current) {
+        setRefreshedPermission(result);
+      }
+    } catch (error) {
+      logStorageError('CameraScreen.handleRequestCameraAccess', error);
+      if (isMountedRef.current) {
+        setErrorMessage('Unable to request camera access right now.');
+      }
+    } finally {
+      if (isMountedRef.current) {
+        setIsRequestingPermission(false);
+      }
+    }
+  }, [isRequestingPermission, requestPermission]);
+
+  const handleOpenSettings = useCallback(async () => {
+    try {
+      await runWithExternalActivityProtection(() => Linking.openSettings());
+    } catch {
+      if (isMountedRef.current) {
+        setErrorMessage('Unable to open device Settings. Please enable Camera permission manually.');
+      }
+    }
+  }, [runWithExternalActivityProtection]);
 
   if (!permission) {
-    return <View style={styles.container} />;
+    return (
+      <AppScreen
+        fixedHeader={
+          <AppHeader
+            eyebrow="CAMERA"
+            onBack={goBack}
+            title="CAPTURE MOMENT"
+            variant="compact"
+          />
+        }
+      >
+        <View style={styles.permissionLoading}>
+          <ActivityIndicator color={colors.accent} size="small" />
+          <AppText color={colors.textSecondary} variant="support">
+            Checking camera access…
+          </AppText>
+        </View>
+      </AppScreen>
+    );
   }
 
   if (!permission.granted) {
@@ -221,8 +296,9 @@ export default function CameraScreen() {
             Camera access needed.
           </AppText>
           <AppText color={colors.textSecondary} style={styles.permissionCopy} variant="body">
-            Camera access is required to take a photo. You can enable it in Settings or choose a
-            photo from your gallery instead.
+            {permission.canAskAgain
+              ? 'Camera access is required to take a photo. Grant camera permission or choose a photo from your gallery instead.'
+              : 'Camera permission is currently turned off in Android Settings. Open Settings to enable Camera for Ephemera, or choose a photo from your gallery instead.'}
           </AppText>
           {errorMessage ? (
             <AppText color={colors.error} style={styles.permissionError} variant="support">
@@ -231,9 +307,14 @@ export default function CameraScreen() {
           ) : null}
           <View style={styles.permissionActions}>
             {permission.canAskAgain ? (
-              <PrimaryButton label="Allow Camera" onPress={() => void requestPermission()} />
+              <PrimaryButton
+                disabled={isRequestingPermission}
+                label={isRequestingPermission ? 'Requesting…' : 'Grant Camera Access'}
+                loading={isRequestingPermission}
+                onPress={() => void handleRequestCameraAccess()}
+              />
             ) : (
-              <PrimaryButton label="Open Settings" onPress={() => void Linking.openSettings()} />
+              <PrimaryButton label="Open Settings" onPress={() => void handleOpenSettings()} />
             )}
             <ActionButton
               disabled={isPickingGallery}
@@ -567,6 +648,12 @@ const styles = StyleSheet.create({
   flipGlyph: {
     fontSize: 24,
     lineHeight: 28,
+  },
+  permissionLoading: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
   },
   permissionContent: {
     flex: 1,

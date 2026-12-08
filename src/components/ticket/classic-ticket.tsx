@@ -164,7 +164,7 @@ export const ClassicTicket = memo(function ClassicTicket({
   }, [isCompact, ticketWidth]);
 
   const titleFontSize = isCompact ? 17 : ticketWidth < 330 ? 25 : 29;
-  const titleLineHeight = Math.round(titleFontSize * 1.13);
+  const titleLineHeight = Math.round(titleFontSize * 1.3);
   const bodyPadding = isCompact ? spacing.xs + 2 : spacing.md;
   const barcodeSeed = `${model.serialLabel}|${model.formattedDate}|${model.title}`;
 

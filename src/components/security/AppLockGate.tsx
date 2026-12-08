@@ -125,8 +125,9 @@ const styles = StyleSheet.create({
   wordmark: {
     fontFamily: fontFamilies.display,
     fontSize: 42,
-    lineHeight: 46,
-    letterSpacing: -1,
+    lineHeight: 56,
+    letterSpacing: -0.8,
+    paddingHorizontal: 4,
   },
   rule: {
     width: 36,
