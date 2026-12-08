@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets, type EdgeInsets } from 'react-native-safe-area-context';
 
+import { getTemplateDefinition } from '@/components/ticket/template-registry';
 import type { TicketTemplateType } from '@/types/ticket';
 
 export type LayoutBreakpoint = 'compact' | 'standard' | 'large' | 'expanded' | 'tablet';
@@ -120,21 +121,10 @@ export function computeResponsiveLayout(
     templateType: TicketTemplateType,
     context: 'detail' | 'seal' | 'stack' | 'editor' | 'modal' = 'detail'
   ): number => {
-    const isThermal = templateType === 'thermal_receipt';
+    const template = getTemplateDefinition(templateType);
     const horizontalInset = context === 'detail' || context === 'seal' ? 8 : context === 'editor' ? 24 : 0;
     const maxFit = Math.max(208, contentWidth - horizontalInset);
-
-    if (context === 'editor') {
-      return Math.min(maxFit, isThermal ? 264 : 320);
-    }
-    if (context === 'stack') {
-      return Math.min(maxFit, isThermal ? 286 : 364);
-    }
-    if (context === 'modal') {
-      return Math.min(maxFit, isThermal ? 292 : 368);
-    }
-    // detail & seal
-    return Math.min(maxFit, isThermal ? 292 : 368);
+    return Math.min(maxFit, template.maxWidths[context]);
   };
 
   return {

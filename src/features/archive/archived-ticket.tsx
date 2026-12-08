@@ -1,14 +1,13 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { getTemplateDefinition } from '@/components/ticket/template-registry';
 import { createTicketRenderModelFromRecord } from '@/components/ticket/ticket-render-model';
 import { TicketRenderer } from '@/components/ticket/ticket-renderer';
 import type { ArchiveTicket } from '@/database/ticketRepository';
 import { getCachedThermalArchivePhoto, prepareThermalArchivePhoto } from '@/services/archivePhoto';
 import { isAppOwnedImageRef, resolveImageUri } from '@/services/imageStorage';
 import type { TicketRecord } from '@/types/ticket';
-
-const TEMPLATE_LABEL = { classic_stub: 'Classic Stub', thermal_receipt: 'Thermal Receipt' };
 
 function resolveArchivePhoto(imageRef: string) {
   try {
@@ -24,7 +23,8 @@ export const ArchivedTicket = memo(function ArchivedTicket({ ticket, width, onOp
   readonly onOpen?: (id: string) => void;
 }) {
   const { imageUri: imageRef, templateType } = ticket;
-  const isThermal = templateType === 'thermal_receipt';
+  const templateDef = getTemplateDefinition(templateType);
+  const isThermal = templateDef.requiresThermalPhoto;
   const validRef = isAppOwnedImageRef(imageRef);
   const [prepared, setPrepared] = useState<{ ref: string; uri: string | null } | undefined>(() => {
     if (!isThermal || !validRef) return undefined;
@@ -65,7 +65,7 @@ export const ArchivedTicket = memo(function ArchivedTicket({ ticket, width, onOp
 
   return (
     <Pressable
-      accessibilityLabel={`${model.title}, ${TEMPLATE_LABEL[templateType]}, ${model.formattedDate}, ${model.serialLabel}`}
+      accessibilityLabel={`${model.title}, ${templateDef.name}, ${model.formattedDate}, ${model.serialLabel}`}
       accessibilityRole="button"
       onPress={() => onOpen(ticket.id)}
       style={({ pressed }) => [styles.touch, pressed && styles.pressed]}

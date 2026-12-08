@@ -10,6 +10,7 @@ import {
 import { StyleSheet, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 
+import { getTemplateDefinition } from '@/components/ticket/template-registry';
 import { TicketBack } from '@/components/ticket/ticket-back';
 import { createTicketRenderModelFromRecord } from '@/components/ticket/ticket-render-model';
 import { TicketRenderer } from '@/components/ticket/ticket-renderer';
@@ -52,7 +53,7 @@ export const TicketExportSurface = forwardRef<TicketExportSurfaceHandle, TicketE
       side === 'back' || resolvedPhotoUri === null
     );
 
-    const logicalWidth = ticket.templateType === 'thermal_receipt' ? 292 : 368;
+    const logicalWidth = getTemplateDefinition(ticket.templateType).exportLogicalWidth;
     const needsPhotoLoad = side === 'front' && resolvedPhotoUri !== null;
 
     useEffect(() => {

@@ -14,6 +14,10 @@ import {
 
 import { MomentDateTimeField } from '@/components/ticket/moment-datetime-picker';
 import { TemplateMiniature } from '@/components/ticket/template-miniature';
+import {
+  getTemplateDefinition,
+  TEMPLATE_LIST,
+} from '@/components/ticket/template-registry';
 import { TicketBack } from '@/components/ticket/ticket-back';
 import { TicketPreviewModal } from '@/components/ticket/ticket-preview-modal';
 import { createTicketRenderModelFromDraft } from '@/components/ticket/ticket-render-model';
@@ -42,23 +46,6 @@ const STUDIO_TABS: readonly { readonly id: StudioTab; readonly label: string }[]
   { id: 'print', label: 'Print' },
   { id: 'stamp', label: 'Stamp' },
   { id: 'reverse', label: 'Reverse' },
-];
-
-const TEMPLATE_OPTIONS: readonly {
-  readonly id: TicketTemplateType;
-  readonly label: string;
-  readonly subtitle: string;
-}[] = [
-  {
-    id: 'classic_stub',
-    label: 'Classic Stub',
-    subtitle: 'Cardstock Stub',
-  },
-  {
-    id: 'thermal_receipt',
-    label: 'Thermal Receipt',
-    subtitle: 'Mono Thermal',
-  },
 ];
 
 export default function CreateScreen() {
@@ -325,7 +312,8 @@ export default function CreateScreen() {
     ? Math.floor((responsive.contentWidth - spacing.xl) / 2)
     : responsive.contentWidth;
   const maxStageInnerWidth = Math.max(200, stageColumnWidth - spacing.lg);
-  const naturalTicketWidth = draft.templateType === 'thermal_receipt' ? 264 : 312;
+  const activeTemplateDef = getTemplateDefinition(draft.templateType);
+  const naturalTicketWidth = activeTemplateDef.editorNaturalWidth;
   const previewKey = `${draft.templateType}:${activeTab === 'reverse' ? 'back' : 'front'}`;
   const measuredNaturalHeight = previewSize?.key === previewKey ? previewSize.height : 0;
 
@@ -333,12 +321,10 @@ export default function CreateScreen() {
   const heightFitScale =
     measuredNaturalHeight > 0
       ? (previewViewportHeight - spacing.md) / measuredNaturalHeight
-      : draft.templateType === 'thermal_receipt'
-        ? 0.56
-        : 0.54;
+      : activeTemplateDef.editorFallbackScale;
   const fitScale = Math.min(1, widthFitScale, heightFitScale);
 
-  const stackTemplateCards = stageColumnWidth < 300 || responsive.isLargeFont;
+  const stackTemplateCards = stageColumnWidth < 280 || responsive.isExtraLargeFont;
   const scrollableTabs = responsive.isLargeFont || stageColumnWidth < 296;
   const stackPhotoActions = responsive.shouldStackControls && !responsive.isTablet;
 
@@ -448,7 +434,7 @@ export default function CreateScreen() {
             {activeTab === 'reverse' ? 'REVERSE PROOF · TAP TO EXPAND' : 'TAP PREVIEW FOR FULL PROOF'}
           </AppText>
 
-          {/* Balanced Two-Column Template Selector (stacks on ultra-narrow / extra-large font) */}
+          {/* Balanced 2x2 Template Selector Grid (stacks on ultra-narrow / extra-large font) */}
           <View
             accessibilityRole="radiogroup"
             style={[
@@ -456,12 +442,12 @@ export default function CreateScreen() {
               stackTemplateCards ? styles.templateGridStacked : undefined,
             ]}
           >
-            {TEMPLATE_OPTIONS.map((option) => {
+            {TEMPLATE_LIST.map((option) => {
               const selected = draft.templateType === option.id;
               return (
                 <Pressable
                   key={option.id}
-                  accessibilityLabel={`${option.label} template, ${option.subtitle}`}
+                  accessibilityLabel={`${option.name} template, ${option.subtitle}`}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: selected }}
                   onPress={() => handleSelectTemplate(option.id)}
@@ -488,7 +474,7 @@ export default function CreateScreen() {
                       color={selected ? colors.textPrimary : colors.textSecondary}
                       style={styles.templateTitle}
                     >
-                      {option.label}
+                      {option.name}
                     </AppText>
                     <AppText
                       color={selected ? colors.textSecondary : colors.textDisabled}
@@ -817,6 +803,7 @@ const styles = StyleSheet.create({
   templateGrid: {
     width: '100%',
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'stretch',
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.borderSubtle,
@@ -828,8 +815,10 @@ const styles = StyleSheet.create({
   },
   templateCard: {
     position: 'relative',
-    flex: 1,
+    flexBasis: '46%',
+    flexGrow: 1,
     minWidth: 0,
+    minHeight: 110,
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: spacing.sm + 2,
@@ -839,7 +828,8 @@ const styles = StyleSheet.create({
     borderRadius: radii.small,
   },
   templateCardStacked: {
-    flex: 0,
+    flexBasis: 'auto',
+    flexGrow: 0,
     width: '100%',
   },
   templateCardSelected: {

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import type { TicketSide } from '@/components/ticket/flippable-ticket';
+import { getTemplateDefinition } from '@/components/ticket/template-registry';
 import { TicketBack } from '@/components/ticket/ticket-back';
 import { createTicketRenderModelFromRecord } from '@/components/ticket/ticket-render-model';
 import { TicketRenderer } from '@/components/ticket/ticket-renderer';
@@ -275,7 +276,7 @@ export default function EditStubScreen() {
   const previewWidth = ticket
     ? Math.min(
         Math.max(200, previewColumnWidth),
-        ticket.templateType === 'thermal_receipt' ? 264 : 316
+        getTemplateDefinition(ticket.templateType).editorNaturalWidth
       )
     : 260;
 

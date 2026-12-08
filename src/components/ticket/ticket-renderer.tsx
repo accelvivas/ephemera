@@ -1,12 +1,14 @@
 import { memo } from 'react';
 
+import { BoardingPass } from '@/components/ticket/boarding-pass';
 import { ClassicTicket } from '@/components/ticket/classic-ticket';
+import { PolaroidStub } from '@/components/ticket/polaroid-stub';
 import { ThermalReceipt } from '@/components/ticket/thermal-receipt';
-import type { RenderTearParts } from '@/components/ticket/ticket-seal-parts';
 import type {
   TicketRenderMode,
   TicketRenderModel,
 } from '@/components/ticket/ticket-render-model';
+import type { RenderTearParts } from '@/components/ticket/ticket-seal-parts';
 
 interface TicketRendererProps {
   readonly model: TicketRenderModel;
@@ -23,25 +25,47 @@ export const TicketRenderer = memo(function TicketRenderer({
   renderTearParts,
   onImageReady,
 }: TicketRendererProps) {
-  if (model.templateType === 'thermal_receipt') {
-    return (
-      <ThermalReceipt
-        model={model}
-        mode={mode}
-        width={width}
-        renderTearParts={renderTearParts}
-        onImageReady={onImageReady}
-      />
-    );
+  switch (model.templateType) {
+    case 'thermal_receipt':
+      return (
+        <ThermalReceipt
+          model={model}
+          mode={mode}
+          onImageReady={onImageReady}
+          renderTearParts={renderTearParts}
+          width={width}
+        />
+      );
+    case 'boarding_pass':
+      return (
+        <BoardingPass
+          model={model}
+          mode={mode}
+          onImageReady={onImageReady}
+          renderTearParts={renderTearParts}
+          width={width}
+        />
+      );
+    case 'polaroid_stub':
+      return (
+        <PolaroidStub
+          model={model}
+          mode={mode}
+          onImageReady={onImageReady}
+          renderTearParts={renderTearParts}
+          width={width}
+        />
+      );
+    case 'classic_stub':
+    default:
+      return (
+        <ClassicTicket
+          model={model}
+          mode={mode}
+          onImageReady={onImageReady}
+          renderTearParts={renderTearParts}
+          width={width}
+        />
+      );
   }
-
-  return (
-    <ClassicTicket
-      model={model}
-      mode={mode}
-      width={width}
-      renderTearParts={renderTearParts}
-      onImageReady={onImageReady}
-    />
-  );
 });

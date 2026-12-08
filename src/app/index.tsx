@@ -4,6 +4,7 @@ import {
   ActivityIndicator,
   FlatList,
   Pressable,
+  ScrollView,
   StyleSheet,
   TextInput,
   View,
@@ -22,6 +23,10 @@ import Svg, { Line, Path } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { PaperText } from '@/components/ticket/paper-text';
+import {
+  ARCHIVE_FILTER_OPTIONS,
+  getTemplateDefinition,
+} from '@/components/ticket/template-registry';
 import {
   buildPerforationBandPath,
   buildSerratedEdgePath,
@@ -42,11 +47,6 @@ import { colors, fontFamilies, layout, radii, spacing } from '@/theme/tokens';
 import { formatSerialNumber, type TicketFilter } from '@/types/ticket';
 import { formatMomentDate } from '@/utils/moment-timestamp';
 
-const FILTERS = [
-  { id: 'all', label: 'All' },
-  { id: 'classic_stub', label: 'Classic' },
-  { id: 'thermal_receipt', label: 'Receipt' },
-] as const;
 const NO_TICKETS: ArchiveTicket[] = [];
 const ticketKey = (ticket: ArchiveTicket) => ticket.id;
 
@@ -165,6 +165,8 @@ export default function ArchiveScreen() {
   const columnWidth = responsive.archiveColumnWidth;
   const stackClassicWidth = responsive.getTicketWidth('classic_stub', 'stack');
   const stackThermalWidth = responsive.getTicketWidth('thermal_receipt', 'stack');
+  const stackBoardingWidth = responsive.getTicketWidth('boarding_pass', 'stack');
+  const stackPolaroidWidth = responsive.getTicketWidth('polaroid_stub', 'stack');
   const emptyArchive = status === 'ready' && total === 0;
   const isSearching = search.trim().length > 0;
   const filtered = isSearching || filter !== 'all';
@@ -313,14 +315,18 @@ export default function ArchiveScreen() {
 
   const renderTicket = useCallback(
     ({ item }: ListRenderItemInfo<ArchiveTicket>) => {
-      const receipt = item.templateType === 'thermal_receipt';
-      const ticketWidth = grid
-        ? receipt
-          ? Math.floor(columnWidth * 0.84)
-          : columnWidth
-        : receipt
+      const templateDef = getTemplateDefinition(item.templateType);
+      const stackWidth =
+        item.templateType === 'thermal_receipt'
           ? stackThermalWidth
-          : stackClassicWidth;
+          : item.templateType === 'boarding_pass'
+            ? stackBoardingWidth
+            : item.templateType === 'polaroid_stub'
+              ? stackPolaroidWidth
+              : stackClassicWidth;
+      const ticketWidth = grid
+        ? Math.floor(columnWidth * templateDef.gridWidthFactor)
+        : stackWidth;
 
       return (
         <View style={grid ? [styles.gridCell, { width: columnWidth }] : styles.stackCell}>
@@ -341,7 +347,15 @@ export default function ArchiveScreen() {
         </View>
       );
     },
-    [columnWidth, grid, openTicket, stackClassicWidth, stackThermalWidth]
+    [
+      columnWidth,
+      grid,
+      openTicket,
+      stackBoardingWidth,
+      stackClassicWidth,
+      stackPolaroidWidth,
+      stackThermalWidth,
+    ]
   );
 
   const filteredTicketCount = tickets?.length;
@@ -448,8 +462,13 @@ export default function ArchiveScreen() {
 
         {!emptyArchive ? (
           <View style={styles.indexRail}>
-            <View style={styles.filterGroup}>
-              {FILTERS.map(({ id, label }) => (
+            <ScrollView
+              contentContainerStyle={styles.filterGroup}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.filterScroller}
+            >
+              {ARCHIVE_FILTER_OPTIONS.map(({ id, label }) => (
                 <FilterChip
                   key={id}
                   label={label}
@@ -457,9 +476,9 @@ export default function ArchiveScreen() {
                   selected={filter === id}
                 />
               ))}
-            </View>
+            </ScrollView>
 
-            <AppText color={colors.textSecondary} variant="metadata">
+            <AppText color={colors.textSecondary} style={styles.indexCount} variant="metadata">
               {filtered && filteredTicketCount !== undefined
                 ? `${filteredTicketCount} FOUND`
                 : 'NEWEST'}
@@ -541,9 +560,9 @@ export default function ArchiveScreen() {
           title={
             isSearching
               ? 'Nothing matched.'
-              : filter === 'classic_stub'
-                ? 'No Classic Stubs yet.'
-                : 'No Thermal Receipts yet.'
+              : filter === 'all'
+                ? 'Nothing matched.'
+                : getTemplateDefinition(filter).emptyFilterTitle
           }
         />
       </View>
@@ -742,7 +761,6 @@ const styles = StyleSheet.create({
   },
   indexRail: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     columnGap: spacing.sm,
@@ -750,10 +768,16 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderColor: colors.borderSubtle,
   },
+  filterScroller: {
+    flex: 1,
+    minWidth: 0,
+  },
   filterGroup: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     alignItems: 'center',
+  },
+  indexCount: {
+    flexShrink: 0,
   },
   gridRow: {
     alignItems: 'flex-start',

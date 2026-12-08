@@ -1,6 +1,6 @@
 export const DATABASE_NAME = 'ephemera.db';
 
-export const CURRENT_SCHEMA_VERSION = 1;
+export const CURRENT_SCHEMA_VERSION = 2;
 
 export const TICKET_SERIAL_SEQUENCE_NAME = 'ticket_stub';
 

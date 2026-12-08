@@ -1,4 +1,9 @@
-export const TICKET_TEMPLATES = ['classic_stub', 'thermal_receipt'] as const;
+export const TICKET_TEMPLATES = [
+  'classic_stub',
+  'thermal_receipt',
+  'boarding_pass',
+  'polaroid_stub',
+] as const;
 
 export type TicketTemplateType = (typeof TICKET_TEMPLATES)[number];
 

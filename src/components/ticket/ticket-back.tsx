@@ -257,6 +257,235 @@ export const TicketBack = memo(function TicketBack({
     );
   }
 
+  if (templateType === 'boarding_pass') {
+    const boardingBodyMinHeight = minHeight
+      ? Math.max(260, minHeight - CLASSIC_SERRATION_HEIGHT * 2)
+      : 380;
+
+    return (
+      <View
+        accessibilityLabel={`Boarding pass reverse, ${serialLabel}`}
+        style={[
+          styles.wrapper,
+          disableShadow ? styles.exportWrapper : undefined,
+          { width },
+        ]}
+      >
+        <Svg
+          height={CLASSIC_SERRATION_HEIGHT}
+          style={styles.edgeSvg}
+          viewBox={`0 0 ${width} ${CLASSIC_SERRATION_HEIGHT}`}
+          width={width}
+        >
+          <Path d={topEdgePath} fill="#263B46" />
+        </Svg>
+
+        <View style={styles.boardingBackBand}>
+          <AppText color="#F0EBDD" style={styles.boardingBackBrand}>
+            ephemera
+          </AppText>
+          <AppText color="rgba(240, 235, 221, 0.78)" style={styles.boardingBackSub}>
+            PASSENGER NOTES · PRIVATE
+          </AppText>
+        </View>
+
+        <View style={[styles.boardingBackBody, { minHeight: boardingBodyMinHeight - 34 }]}>
+          <BackGrain inkColor="#263B46" opacity={0.028} patternId={patternId} />
+
+          <View style={styles.boardingBackHeader}>
+            <AppText color="#676D68" style={styles.boardingBackEyebrow}>
+              REVERSE JOURNEY LOG
+            </AppText>
+            <AppText color="#263B46" style={styles.boardingBackSerial}>
+              {serialLabel}
+            </AppText>
+          </View>
+
+          <View style={styles.boardingRule} />
+
+          <View style={styles.noteSection}>
+            <AppText color="#263B46" style={styles.boardingNoteHeading}>
+              Field notes.
+            </AppText>
+
+            {hasNote ? (
+              <AppText
+                color="#263B46"
+                numberOfLines={unboundedNote ? undefined : 9}
+                onTextLayout={(event) => {
+                  if (!unboundedNote && event.nativeEvent.lines.length >= 9) {
+                    setNoteTruncated(true);
+                  }
+                }}
+                style={styles.boardingNoteBody}
+              >
+                {backNote}
+              </AppText>
+            ) : (
+              <View style={styles.emptyNoteWrap}>
+                <AppText color="#676D68" style={styles.classicEmptyText}>
+                  A quiet space for the story behind this journey.
+                </AppText>
+                {onAddNote ? (
+                  <Pressable
+                    accessibilityLabel="Add a note"
+                    accessibilityRole="button"
+                    onPress={onAddNote}
+                    style={({ pressed }) => [
+                      styles.boardingActionPill,
+                      pressed ? styles.pressed : undefined,
+                    ]}
+                  >
+                    <AppText color="#263B46" style={styles.classicActionLabel}>
+                      ADD A NOTE
+                    </AppText>
+                  </Pressable>
+                ) : null}
+              </View>
+            )}
+
+            {showReadFullNote ? (
+              <Pressable
+                accessibilityLabel="Read full note"
+                accessibilityRole="button"
+                onPress={onReadFullNote}
+                style={({ pressed }) => [
+                  styles.boardingActionPill,
+                  pressed ? styles.pressed : undefined,
+                ]}
+              >
+                <AppText color="#263B46" style={styles.classicActionLabel}>
+                  READ FULL NOTE
+                </AppText>
+              </Pressable>
+            ) : null}
+          </View>
+
+          <View style={styles.classicFooter}>
+            <View style={styles.boardingRule} />
+            <View style={styles.classicFooterRow}>
+              <AppText color="#676D68" style={styles.classicFooterLabel}>
+                {validationStamp ? `SEALED ${validationStamp}` : 'DRAFT · NOT YET SEALED'}
+              </AppText>
+              <AppText color="#943F2C" style={styles.classicFooterCode}>
+                {isSealed ? 'BOARDING COPY' : 'DRAFT'}
+              </AppText>
+            </View>
+          </View>
+        </View>
+
+        <Svg
+          height={CLASSIC_SERRATION_HEIGHT}
+          style={styles.edgeSvg}
+          viewBox={`0 0 ${width} ${CLASSIC_SERRATION_HEIGHT}`}
+          width={width}
+        >
+          <Path d={bottomEdgePath} fill="#F0EBDD" />
+        </Svg>
+      </View>
+    );
+  }
+
+  if (templateType === 'polaroid_stub') {
+    const polaroidBodyMinHeight = minHeight ? Math.max(280, minHeight) : 390;
+
+    return (
+      <View
+        accessibilityLabel={`Polaroid stub reverse, ${serialLabel}`}
+        style={[
+          styles.wrapper,
+          disableShadow ? styles.exportWrapper : undefined,
+          { width },
+        ]}
+      >
+        <View style={[styles.polaroidBackBody, { minHeight: polaroidBodyMinHeight }]}>
+          <BackGrain inkColor="#3D3731" opacity={0.022} patternId={patternId} />
+
+          <View style={styles.polaroidBackHeader}>
+            <AppText color="#81796E" style={styles.polaroidBackBrand}>
+              ephemera
+            </AppText>
+            <AppText color="#81796E" style={styles.polaroidBackSerial}>
+              {serialLabel}
+            </AppText>
+          </View>
+
+          <View style={styles.polaroidRule} />
+
+          <View style={styles.noteSection}>
+            <AppText color="#3D3731" style={styles.polaroidNoteHeading}>
+              Written on the back.
+            </AppText>
+
+            {hasNote ? (
+              <AppText
+                color="#3D3731"
+                numberOfLines={unboundedNote ? undefined : 10}
+                onTextLayout={(event) => {
+                  if (!unboundedNote && event.nativeEvent.lines.length >= 10) {
+                    setNoteTruncated(true);
+                  }
+                }}
+                style={styles.polaroidNoteBody}
+              >
+                {backNote}
+              </AppText>
+            ) : (
+              <View style={styles.emptyNoteWrap}>
+                <AppText color="#81796E" style={styles.classicEmptyText}>
+                  Keep a private thought on the reverse of this print.
+                </AppText>
+                {onAddNote ? (
+                  <Pressable
+                    accessibilityLabel="Add a note"
+                    accessibilityRole="button"
+                    onPress={onAddNote}
+                    style={({ pressed }) => [
+                      styles.polaroidActionPill,
+                      pressed ? styles.pressed : undefined,
+                    ]}
+                  >
+                    <AppText color="#A55B49" style={styles.classicActionLabel}>
+                      ADD A NOTE
+                    </AppText>
+                  </Pressable>
+                ) : null}
+              </View>
+            )}
+
+            {showReadFullNote ? (
+              <Pressable
+                accessibilityLabel="Read full note"
+                accessibilityRole="button"
+                onPress={onReadFullNote}
+                style={({ pressed }) => [
+                  styles.polaroidActionPill,
+                  pressed ? styles.pressed : undefined,
+                ]}
+              >
+                <AppText color="#A55B49" style={styles.classicActionLabel}>
+                  READ FULL NOTE
+                </AppText>
+              </Pressable>
+            ) : null}
+          </View>
+
+          <View style={styles.classicFooter}>
+            <View style={styles.polaroidRule} />
+            <View style={styles.classicFooterRow}>
+              <AppText color="#81796E" style={styles.classicFooterLabel}>
+                {validationStamp ? `SEALED ${validationStamp}` : 'DRAFT · UNSEALED'}
+              </AppText>
+              <AppText color="#A55B49" style={styles.classicFooterCode}>
+                {isSealed ? 'ARCHIVE PRINT' : 'DRAFT'}
+              </AppText>
+            </View>
+          </View>
+        </View>
+      </View>
+    );
+  }
+
   const classicBodyMinHeight = minHeight
     ? Math.max(260, minHeight - CLASSIC_SERRATION_HEIGHT * 2)
     : 380;
@@ -479,7 +708,8 @@ const styles = StyleSheet.create({
   classicNoteHeading: {
     fontFamily: fontFamilies.displayItalic,
     fontSize: 26,
-    lineHeight: 30,
+    lineHeight: 34,
+    paddingHorizontal: 2,
   },
   classicNoteBody: {
     fontFamily: fontFamilies.sans,
@@ -630,6 +860,125 @@ const styles = StyleSheet.create({
     letterSpacing: 1.6,
     textAlign: 'center',
     marginTop: 2,
+  },
+  boardingBackBand: {
+    backgroundColor: '#263B46',
+    paddingHorizontal: spacing.md,
+    paddingVertical: 9,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.xs,
+  },
+  boardingBackBrand: {
+    fontFamily: fontFamilies.monoSemibold,
+    fontSize: 10.5,
+    lineHeight: 14,
+    letterSpacing: 2.0,
+  },
+  boardingBackSub: {
+    fontFamily: fontFamilies.mono,
+    fontSize: 7.5,
+    lineHeight: 11,
+    letterSpacing: 1.3,
+  },
+  boardingBackBody: {
+    position: 'relative',
+    backgroundColor: '#F0EBDD',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+    gap: spacing.sm,
+    overflow: 'hidden',
+  },
+  boardingBackHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.xs,
+  },
+  boardingBackEyebrow: {
+    fontFamily: fontFamilies.mono,
+    fontSize: 8,
+    lineHeight: 12,
+    letterSpacing: 1.2,
+  },
+  boardingBackSerial: {
+    fontFamily: fontFamilies.monoMedium,
+    fontSize: 9.5,
+    lineHeight: 13,
+    letterSpacing: 1.0,
+  },
+  boardingRule: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: 'rgba(38, 59, 70, 0.22)',
+  },
+  boardingNoteHeading: {
+    fontFamily: fontFamilies.display,
+    fontSize: 26,
+    lineHeight: 34,
+  },
+  boardingNoteBody: {
+    fontFamily: fontFamilies.sans,
+    fontSize: 14,
+    lineHeight: 22.5,
+    color: '#263B46',
+  },
+  boardingActionPill: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderWidth: 1,
+    borderColor: 'rgba(38, 59, 70, 0.40)',
+  },
+  polaroidBackBody: {
+    position: 'relative',
+    backgroundColor: '#EEE9DE',
+    borderRadius: 2,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    gap: spacing.sm,
+    overflow: 'hidden',
+  },
+  polaroidBackHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.xs,
+  },
+  polaroidBackBrand: {
+    fontFamily: fontFamilies.monoMedium,
+    fontSize: 9,
+    lineHeight: 13,
+    letterSpacing: 1.8,
+  },
+  polaroidBackSerial: {
+    fontFamily: fontFamilies.mono,
+    fontSize: 8.5,
+    lineHeight: 13,
+    letterSpacing: 1.0,
+  },
+  polaroidRule: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: 'rgba(61, 55, 49, 0.18)',
+  },
+  polaroidNoteHeading: {
+    fontFamily: fontFamilies.displayItalic,
+    fontSize: 25,
+    lineHeight: 34,
+    paddingHorizontal: 2,
+  },
+  polaroidNoteBody: {
+    fontFamily: fontFamilies.sans,
+    fontSize: 14,
+    lineHeight: 22.5,
+    color: '#3D3731',
+  },
+  polaroidActionPill: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderWidth: 1,
+    borderColor: 'rgba(165, 91, 73, 0.45)',
   },
   pressed: {
     opacity: 0.72,

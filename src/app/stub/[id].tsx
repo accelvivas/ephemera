@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FlippableTicket, type TicketSide } from '@/components/ticket/flippable-ticket';
+import { getTemplateDefinition } from '@/components/ticket/template-registry';
 import { TicketBack } from '@/components/ticket/ticket-back';
 import { TicketExportModal } from '@/components/ticket/ticket-export-modal';
 import { ActionButton } from '@/components/ui/action-button';
@@ -30,11 +31,6 @@ import { colors, layout, radii, spacing } from '@/theme/tokens';
 import { formatSerialNumber, type TicketRecord } from '@/types/ticket';
 
 type Lookup = { readonly id: string; readonly result: TicketRecord | null | 'error' };
-
-const TEMPLATE_LABEL = {
-  classic_stub: 'CLASSIC STUB',
-  thermal_receipt: 'THERMAL RECEIPT',
-} as const;
 
 export default function StubDetailScreen() {
   const router = useRouter();
@@ -139,7 +135,7 @@ export default function StubDetailScreen() {
   const stackDock = responsive.isLargeFont;
 
   const eyebrowText = ticket
-    ? `NO. ${formatSerialNumber(ticket.serialNumber)} · ${TEMPLATE_LABEL[ticket.templateType]}`
+    ? `NO. ${formatSerialNumber(ticket.serialNumber)} · ${getTemplateDefinition(ticket.templateType).uppercaseName}`
     : 'ARCHIVE';
 
   return (
@@ -244,7 +240,7 @@ export default function StubDetailScreen() {
                     : 'Flips to return to the front of this ticket'
                 }
                 accessibilityLabel={`${ticket.title}, ${
-                  ticket.templateType === 'thermal_receipt' ? 'Thermal Receipt' : 'Classic Stub'
+                  getTemplateDefinition(ticket.templateType).name
                 }, serial ${formatSerialNumber(ticket.serialNumber)}, ${side} side`}
                 back={(measuredHeight) => (
                   <TicketBack
